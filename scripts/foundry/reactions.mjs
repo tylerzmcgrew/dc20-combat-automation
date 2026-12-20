@@ -66,6 +66,8 @@ function onSocket(data) {
     showPrompt(data.prompt).then(result => game.socket.emit(SOCKET, { type: "reactionResult", id: data.prompt.id, result }));
   } else if (data.type === "awaiting") {
     onAwaiting(data);
+  } else if (data.type === "skipReaction") {
+    skipReaction(data.id);
   } else if (data.type === "reactionResult" || data.type === "moveReactionsDone") {
     waiting.get(data.id)?.(data.result);
   } else if (data.type === "moveReactions" && isActiveGM()) {
@@ -102,6 +104,15 @@ function moveEvent(doc, before, after) {
     event: { kind: "leavesMelee", id: `move:${doc.id}:${foundry.utils.randomID()}`, sourceId: mover.id, subjectIds: [] },
     ctx: { sourceName: mover.name, leftMeleeOf: new Set(left) }
   };
+}
+
+/** Names of the creatures that would get an Opportunity Attack if this token moved to `to` (for the path preview). */
+export function opportunityAttackers(doc, to) {
+  if (!setting("reactionPrompts") || !inCombat() || !doc?.object) return [];
+  const move = moveEvent(doc, { x: doc._source.x, y: doc._source.y }, to);
+  if (!move) return [];
+  const ids = new Set(findReactions(move.event, candidates(move.ctx)).map(f => f.reactorId));
+  return [...ids].map(id => canvas.tokens.get(id)).filter(tk => tk?.visible).map(tk => tk.name);
 }
 
 async function holdMove(doc, changes, move) {
@@ -297,9 +308,18 @@ function triggerText(p) {
   return t(`Trigger.${key}`, { source: p.sourceName, subject, action: p.actionName });
 }
 
+const openWindows = new Map();   // prompt id -> its window, so the GM can skip it
+const skipped = new Set();
+
+/** The GM skipped this prompt: close its window (or never open it) as "Do not react". */
+function skipReaction(id) {
+  skipped.add(id);
+  openWindows.get(id)?.close();
+}
+
 async function askReaction(p) {
   const actor = fromUuidSync(p.actorUuid);
-  if (!actor || !p.options?.length) return { used: false };
+  if (!actor || !p.options?.length || skipped.has(p.id)) return { used: false };
   const esc = s => foundry.utils.escapeHTML?.(s) ?? s;
   const seconds = Number(p.timeout) || 0;
   awaiting(p, true);
@@ -321,6 +341,7 @@ async function askReaction(p) {
     buttons,
     rejectClose: false,
     render: (_event, app) => {
+      openWindows.set(p.id, app);
       if (!(seconds > 0)) return;
       let left = seconds;
       const root = app.element.querySelector(".dc20ca-countdown");
@@ -342,7 +363,7 @@ async function askReaction(p) {
       }));
       timer = setInterval(() => { left -= 1; paint(); if (left <= 0) { clearInterval(timer); app.close(); } }, 1000);
     }
-  }).catch(() => null).finally(() => { clearInterval(timer); awaiting(p, false); });
+  }).catch(() => null).finally(() => { clearInterval(timer); openWindows.delete(p.id); awaiting(p, false); });
 
   const option = typeof choice === "string" && choice.startsWith("use") ? p.options[Number(choice.slice(3))] : null;
   const item = option && actor.items.get(option.itemId);
@@ -392,9 +413,16 @@ function onAwaiting(data) {
   if (!box) {
     box = Object.assign(document.createElement("div"), { id: "dc20ca-awaiting" });
     document.body.append(box);
+    box.addEventListener("click", ev => {
+      const id = ev.target.closest("[data-skip]")?.dataset.skip;
+      if (!id || !game.user.isGM) return;
+      game.socket.emit(SOCKET, { type: "skipReaction", id });
+      skipReaction(id);
+    });
   }
   box.innerHTML = [...waits.values()].map(w => `<div class="wait"><i class="fa-solid fa-hourglass-half fa-spin"></i>
-    ${foundry.utils.escapeHTML(t("WaitingFor", { name: w.name }))}${game.user.isGM ? ` <span class="dim">(${foundry.utils.escapeHTML(w.what)})</span>` : ""}</div>`).join("");
+    ${foundry.utils.escapeHTML(t("WaitingFor", { name: w.name }))}${game.user.isGM ? ` <span class="dim">(${foundry.utils.escapeHTML(w.what)})</span>
+    <button type="button" class="skip" data-skip="${foundry.utils.escapeHTML(w.id)}" data-tooltip="${foundry.utils.escapeHTML(t("SkipHint"))}">${t("Skip")}</button>` : ""}</div>`).join("");
 }
 
 /**

@@ -87,6 +87,14 @@
       "floatingText": {
         "name": "Floating text",
         "hint": "Show rolls, hits, misses, damage, healing, conditions and Reactions as text rising over the tokens. This computer only."
+      },
+      "endExpiredEffects": {
+        "name": "End effects when their time is up",
+        "hint": "dc20rpg only removes an expired effect if its \"On expiry\" is set. With this on, expired effects with nothing set are removed too, with a note to the GM."
+      },
+      "movePreview": {
+        "name": "Movement preview",
+        "hint": "In combat, colour your planned path: green while your Move Points cover it, yellow where it costs AP, red where you can't pay; and warn who would get an Opportunity Attack. This computer only."
       }
     },
     "Summary": "<strong>{name}</strong> applied:",
@@ -177,6 +185,15 @@
       "mana": "Mana Points",
       "stamina": "Stamina Points",
       "grit": "Grit"
-    }
+    },
+    "Move": {
+      "ok": "{n} Move Points left",
+      "ap": "+{ap} AP · then {n} Move Points left",
+      "over": "Not enough Move Points or AP",
+      "oa": "Opportunity Attack: {names}"
+    },
+    "Skip": "Skip",
+    "SkipHint": "Close their window as \"Do not react\"",
+    "EffectEnded": "{effect} ended on {name} (its time is up)."
   }
 }

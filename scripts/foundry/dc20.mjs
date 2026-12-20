@@ -318,3 +318,18 @@ export function basicAttackFor(actor, rangedOk = true) {
     && rangeTypeOf(i) === "ranged" && (i.type !== "weapon" || i.system?.statuses?.equipped));
   return { melee: melee[0] ?? null, ranged: rangedOk ? ranged[0] ?? null : null };
 }
+
+/** What moving costs this token right now, the way dc20rpg charges it (see moveBudget). */
+export function movementOf(doc) {
+  const actor = doc?.actor;
+  const action = doc?.movementAction || "ground";
+  const speed = Number(actor?.system?.movement?.[action]?.current ?? actor?.system?.movement?.ground?.current) || 0;
+  let extraAP = true;
+  try { extraAP = game.settings.get("dc20rpg", "spendMoreApOnMovePoints") !== "never"; } catch { /* older system */ }
+  return {
+    charged: !!doc?.shouldSubtractMovePoints?.(),
+    movePoints: Number(actor?.system?.movePoints) || 0,
+    speed, extraAP,
+    ap: Number(actor?.system?.resources?.ap?.value) || 0
+  };
+}

@@ -24,6 +24,9 @@ A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that takes the clic
   - **Other Reactions:** results from the triggering card wait until everyone has answered. If a Reaction was used (Parry, say), the card is worked out again first, so the higher Defense counts.
   - A Reaction counts as used only when its roll card is posted.
 - **Floating text.** Rolls, Hit / Heavy / Brutal / Critical / Miss, damage and healing, conditions gained and lost, and "Reaction used" rise over the tokens, on every screen.
+- **Movement preview.** In combat, while you plan a move, the squares turn green while your Move Points cover them, yellow where the move starts costing AP, and red where you can't pay. A tag at the end of the path says what's left ("+1 AP · then 1 Move Points left") and warns who would get an Opportunity Attack ("Opportunity Attack: Bandit").
+- **GM view of open Reaction windows.** The GM sees each "Waiting for …'s Reaction" with what it's for and a **Skip** button, which closes that player's window as "Do not react" (handy when someone has stepped away).
+- **Effects end when their time is up.** dc20rpg only removes an expired effect when its "On expiry" is set. With this on, an expired effect with nothing set is removed too, and the GM gets a note in chat.
 - **Sustain.** Outside of Combat a creature can only Sustain 1 effect: starting a second ends the first. (DC20 already charges 1 AP per turn and ends Sustained effects on Dazed.)
 
 Every part can be switched off in **Configure Settings → DC20 Combat Automation** (the interface parts per computer).
@@ -41,7 +44,7 @@ The look and flow follow Darshyne's DAS modules for D&D 5e; no DAS code is used.
 
 ## Install
 
-Not released yet. When it is, in Foundry's **Add-on Modules** tab, choose **Install Module** and paste:
+In Foundry's **Add-on Modules** tab, choose **Install Module** and paste this into **Manifest URL**:
 
 ```
 https://github.com/tylerzmcgrew/dc20-combat-automation/releases/latest/download/module.json

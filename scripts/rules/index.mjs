@@ -10,3 +10,4 @@ export * from "./sustain.mjs";
 export * from "./resolve.mjs";
 export * from "./geometry.mjs";
 export * from "./hud.mjs";
+export * from "./movement.mjs";

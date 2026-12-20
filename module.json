@@ -1,7 +1,7 @@
 {
   "id": "dc20-combat-automation",
   "title": "DC20 Combat Automation",
-  "description": "For the DC20 system: applies damage, healing, Saves and conditions from roll cards automatically, and pops up a prompt when a Reaction can be used (Opportunity Attack, Spell Duel, Parry and more).",
+  "description": "For the DC20 system, in the style of the DAS modules: applies damage, healing, Saves and conditions from roll cards automatically; Reaction windows (Opportunity Attack, Spell Duel, Parry and more); an action bar, click-to-target with hit chance, initiative strip, party portraits, floating text and a movement preview.",
   "version": "0.1.0",
   "authors": [
     {

@@ -17,6 +17,7 @@ export function registerSettings() {
   world("reactionTimeout", Number, 30, { range: { min: 0, max: 120, step: 5 } });
   world("reactionQuickRoll", Boolean, true);
   world("oneSustainOutOfCombat", Boolean, true);
+  world("endExpiredEffects", Boolean, true);
   world("hitChance", String, "all", { choices: { all: "DC20CA.Choice.all", gm: "DC20CA.Choice.gm", off: "DC20CA.Choice.hide" } });
   const client = (key, def, extra = {}) => world(key, Boolean, def, { scope: "client", ...extra });
   const refresh = () => game.modules.get(MODULE_ID).api?.refreshHud?.();
@@ -28,6 +29,7 @@ export function registerSettings() {
   client("initiativeStrip", true, { onChange: () => game.modules.get(MODULE_ID).api?.refreshStrip?.() });
   client("partyPortraits", true, { onChange: () => game.modules.get(MODULE_ID).api?.refreshStrip?.() });
   client("floatingText", true);
+  client("movePreview", true);
   client("releaseTargets", true);
 }
 

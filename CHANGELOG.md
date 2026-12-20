@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-19)
 - First version: automatic damage, healing, Save requests, conditions and effects from roll cards; Reaction prompts (Opportunity Attack, Spell Duel, Parry, Brace, Side Step, Protect, Endure, Absorb Elements and similar); one Sustained effect outside combat.
 - Reaction timing: moves are held for Opportunity Attacks (with an attack picker), Spell Duel opens pre-filled and stops the spell's results, and a card's results wait for Reactions and are worked out again if one was used.
 - Action bar for the controlled token (tabs, resources, greyed-out actions with reasons) and click-to-target mode with hit chance, range line and banner; targets released after the roll and at turn change.
@@ -10,4 +10,7 @@
 - Reaction windows and the action bar's tooltips say what each option does (bonus, damage, the Reaction's effect), with the full text to open in the window (adds 10 seconds once).
 - Reaction window timeout now defaults to 30 seconds.
 - Works alongside Dice So Nice (waits for the dice), DC20 V0.10.5 Token Improvements (NPC Stamina / Mana pools, no Grit chip; its damage scaling is applied), Carousel Combat Tracker (initiative strip steps aside), Pazindor's Token Hotbar (keys 1-0 go only to the action bar) and Sephral's Token Tooltips (badge on the other side).
+- Movement preview in combat: path coloured by Move Points / AP cost, with an Opportunity Attack warning.
+- The GM sees who is deciding on a Reaction and can Skip their window.
+- Effects whose duration runs out end on their own when dc20rpg would leave them (no "On expiry" set).
 - DC20 rules as a separate, tested layer with no Foundry code.

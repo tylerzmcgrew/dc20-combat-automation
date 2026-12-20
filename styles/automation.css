@@ -87,7 +87,7 @@ body.dc20ca-bar-on #hotbar { display: none; }
 body.dc20ca-targeting #board, body.dc20ca-attack-cursor #board { cursor: crosshair; }
 .dc20ca-banner { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; gap: 6px; align-items: center;
   padding: 6px 14px; background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-gold); border-radius: 8px; color: var(--dc20ca-text); pointer-events: none; }
-body.dc20ca-carousel .dc20ca-banner { top: 150px; }
+body.dc20ca-carousel .dc20ca-banner, body.dc20ca-carousel #dc20ca-awaiting { top: 150px; }
 .dc20ca-banner img { width: 24px; height: 24px; border: none; }
 .dc20ca-banner .hint { opacity: 0.7; font-size: 12px; }
 .dc20ca-badge { position: fixed; z-index: 1000; padding: 4px 8px; background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-ok); border-radius: 6px;
@@ -129,3 +129,13 @@ body.dc20ca-carousel .dc20ca-banner { top: 150px; }
 #dc20ca-awaiting { position: fixed; top: 100px; left: 50%; transform: translateX(-50%); z-index: 900; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
 #dc20ca-awaiting .wait { padding: 4px 12px; border-radius: 14px; background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-reaction); color: var(--dc20ca-text); }
 #dc20ca-awaiting .dim { opacity: 0.7; }
+
+/* Path preview tag */
+#dc20ca-move-tag { position: fixed; z-index: 90; transform: translateX(-50%); pointer-events: none; padding: 3px 9px; border-radius: 6px;
+  background: var(--dc20ca-bg); color: var(--dc20ca-text); border: 1px solid var(--dc20ca-ok); font-size: 13px; line-height: 1.35; text-align: center; white-space: nowrap; }
+#dc20ca-move-tag[data-state="ap"] { border-color: var(--dc20ca-warn); }
+#dc20ca-move-tag[data-state="over"] { border-color: var(--dc20ca-ko); }
+#dc20ca-move-tag .oa { color: #ff9d6b; }
+#dc20ca-awaiting .skip { margin-left: 6px; padding: 0 8px; height: 20px; line-height: 18px; font-size: 12px; width: auto; display: inline-block; pointer-events: auto; }
+#dc20ca-awaiting { pointer-events: none; }
+#dc20ca-awaiting .wait { pointer-events: auto; }
