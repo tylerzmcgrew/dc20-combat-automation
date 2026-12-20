@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-19)
 - Bigger HUD, sized like DAS: full size at 1920×1080 (160 px portrait, 52 px slots, 128 px End Turn, larger turn cards and party portraits), scaled to the window, never below 60%. New "HUD size" setting (per computer). Action bar has 10 slots per row; tooltips grow with it.
 
 ## 0.1.0 (2026-12-19)
