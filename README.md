@@ -9,21 +9,26 @@ A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that takes the clic
 - **Apply results automatically.** When a roll card has targets, the GM's client applies damage to targets that were Hit, healing, and conditions and effects, without clicking each button. The DC20 card still shows everything, and the system's HP change message keeps its **Revert** button for undo.
 - **Saves.** Each target gets its Save request straight away. When the Save comes back, a failed Save applies the conditions and effects (and Failure (5) ones only when it failed by 5). Save-only spells wait for the Save before damage.
 - **Dynamic Attack Saves.** Damage from the Attack lands right away; effects wait for the Save. A Miss imposes nothing.
-- **Reaction prompts.** In combat, when a Reaction's trigger happens, the creature's owner gets a pop-up: **Use** or **Skip**. NPC prompts, and prompts for offline players, go to the GM. Use targets the right token and opens DC20's own roll dialog, which spends the AP. Works for:
+- **Action bar, DAS / BG3 style.** For the token you control: a round portrait with a Health ring, gold AP pips and MP / SP / Grit, a two-row grid of actions with their AP cost and number keys, pill tabs (Attacks, Spells, Maneuvers, Actions, Features, Items, Reactions) and an End Turn button. Actions you can't take are greyed out, and the tooltip says why ("It is not your turn.", "Not enough AP (0/1)") along with cost, range, bonus and damage. Click to use, Shift-click to quick-roll, right-click to open the item, keys 1-0 to use. It replaces Foundry's macro bar while it shows.
+- **Initiative strip and party portraits.** In combat the turn order runs across the top as portrait cards (sides in colour, the active one lit, the defeated greyed with a skull, Round number, turn buttons). Player characters on the scene sit down the left with a Health bar and AP pips; click one to select it and pan to it.
+- **Click to target.** Use an attack or spell with no target picked and the cursor waits for you to click targets. A banner says how many to pick; hovering a token shows your chance to hit its PD or AD (and Heavy / Brutal odds) and a line to it: green in range, yellow at long range (Disadvantage), red out of range. Esc or right-click cancels. Targets are released after your roll card is posted and when the turn changes.
+- **Click an enemy to attack.** On your turn, with your token selected, hovering an enemy shows the attack a click would make (best melee attack in reach, else ranged) and its hit chance; clicking makes it.
+- **Reaction windows, DAS style.** In combat, when a Reaction's trigger happens, the creature's owner gets a window: "Bandit leaves your reach. React?", one button per thing it can do (each melee attack for an Opportunity Attack, Parry, Protect...), **Do not react**, and a countdown bar (it resolves as Do not react when time runs out). Windows open one at a time. Everyone else sees an hourglass, "Waiting for Harriet's Reaction…", and the GM also sees what for. Picking an attack or Reaction rolls it straight away (can be switched off); Spell Duel opens DC20's duel box filled in. NPC prompts, and prompts for offline players, go to the GM. Works for:
   - Opportunity Attack (an enemy leaves your Melee Range, counting weapon Reach)
-  - Spell Duel (a spell is cast with you within 5 Spaces of the caster or a target; you need as much AP as the spell costs)
+  - Spell Duel (any spell is cast with you within 5 Spaces of the caster or a target; you need as much AP as the spell costs)
   - Parry and Brace (an ally in range is attacked against PD / AD), Side Step, Protect, Endure, Absorb Elements, and any Reaction whose Trigger reads like those.
-  How the timing works:
-  - **Opportunity Attack:** the move waits while prompts are open, so the attack happens before the enemy leaves Reach. The prompt lets you pick which melee attack to use.
-  - **Spell Duel:** DC20's Spell Duel box opens filled in with the caster's Check, Mana and AP. If a duel is fought, the spell's results are not applied; the GM gets a note to settle it.
+
+  A creature only gets a prompt if it can see the trigger, isn't Incapacitated and has the AP (or Reaction Points, for Epic and Legendary monsters). How the timing works:
+  - **Opportunity Attack:** the move waits while the window is open, so the attack happens before the enemy leaves Reach; then the move finishes. DC20's Move Points are only charged once.
+  - **Spell Duel:** if a duel is fought, the spell's results are not applied; the GM gets a note to settle it.
   - **Other Reactions:** results from the triggering card wait until everyone has answered. If a Reaction was used (Parry, say), the card is worked out again first, so the higher Defense counts.
-  - A Reaction counts as used only when its roll card is posted. Closing the roll dialog counts as Skip.
-  A creature only gets a prompt if it can see the trigger, isn't Incapacitated and has the AP (or Reaction Points, for Epic and Legendary monsters).
-- **Action bar.** A bar at the bottom of the screen for the token you control: portrait, HP, AP pips, MP / SP / Grit, and tabs for Attacks, Spells, Maneuvers, Actions, Features, Items and Reactions. Actions you can't pay for are greyed out, and hovering one says why. Click to use, Shift-click to quick-roll, right-click to open the item. It replaces Foundry's macro bar while it shows (can be switched off per computer).
-- **Click to target.** Use an attack or spell with no target picked and the cursor waits for you to click targets on the map. A banner says how many to pick; hovering a token shows your chance to hit its PD or AD (and Heavy / Brutal odds) and a line to it: green in range, yellow at long range (Disadvantage), red out of range. Esc or right-click cancels. When enough targets are picked, DC20's roll dialog opens. Your targets are released after your roll card is posted and when the turn changes.
+  - A Reaction counts as used only when its roll card is posted.
+- **Floating text.** Rolls, Hit / Heavy / Brutal / Critical / Miss, damage and healing, conditions gained and lost, and "Reaction used" rise over the tokens, on every screen.
 - **Sustain.** Outside of Combat a creature can only Sustain 1 effect: starting a second ends the first. (DC20 already charges 1 AP per turn and ends Sustained effects on Dazed.)
 
-Every part can be switched off in **Configure Settings → DC20 Combat Automation**.
+Every part can be switched off in **Configure Settings → DC20 Combat Automation** (the interface parts per computer).
+
+The look and flow follow Darshyne's DAS modules for D&D 5e; no DAS code is used.
 
 ## Install
 
