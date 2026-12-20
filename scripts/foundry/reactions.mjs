@@ -30,10 +30,31 @@ export function initReactions() {
   Hooks.on("renderChatMessageHTML", message => {
     if (!isActiveGM() || !setting("reactionPrompts") || !inCombat()) return;
     if (seenCards.has(message.id) || message.timestamp < Date.now() - 15000) return;
-    if (message.system?.messageType !== "roll") return;
+    const type = message.system?.messageType;
+    if (type !== "roll" && type !== "description") return;
     seenCards.add(message.id);
+    // Cards without a roll only matter for the Object Action, which provokes Opportunity Attacks.
+    if (type === "description") {
+      const source = sourceToken(message);
+      const item = source?.actor?.items?.get(message.system.itemId);
+      if (item && dc20.isObjectAction(item)) provoke(source, "object");
+      return;
+    }
     reactToCard(message);
   });
+
+  // Drawing a Weapon or Spell Focus, picking an item up: Opportunity Attack triggers.
+  Hooks.on("updateItem", (item, changes) => {
+    if (foundry.utils.getProperty(changes, "system.statuses.equipped") !== true || !dc20.isWeaponOrFocus(item)) return;
+    provoke(provokerToken(item.parent), "draw");
+  });
+  Hooks.on("createItem", (item, options, userId) => {
+    const actor = item.parent;
+    if (!(actor instanceof Actor) || !dc20.isPhysicalItem(item) || game.users.get(userId)?.isGM) return;
+    if (game.combat?.combatant?.actor !== actor) return;   // only on its own turn: picking up, not being handed loot
+    provoke(provokerToken(actor), "pickup");
+  });
+  Hooks.on("renderChatMessageHTML", (message, html) => { if (heldCards.size) markHeld(html, message); });
 
   // Runs on the client that moves the token. Foundry's own "refuse this move" hook, so its movement
   // state stays clean; the move is made again once the Opportunity Attacks are done.
@@ -66,6 +87,8 @@ function onSocket(data) {
     showPrompt(data.prompt).then(result => game.socket.emit(SOCKET, { type: "reactionResult", id: data.prompt.id, result }));
   } else if (data.type === "awaiting") {
     onAwaiting(data);
+  } else if (data.type === "cardHold") {
+    onCardHold(data);
   } else if (data.type === "skipReaction") {
     skipReaction(data.id);
   } else if (data.type === "reactionResult" || data.type === "moveReactionsDone") {
@@ -139,33 +162,94 @@ async function reactToCard(message) {
 }
 
 async function askForCard(message) {
-  await afterDice(message);
   const source = sourceToken(message);
   if (!source) return null;
   const targets = (message.system.targeted ?? []).map(id => canvas.tokens.get(id)).filter(Boolean);
   const item = source.actor?.items?.get(message.system.itemId);
   const ctx = { itemName: message.system.name, sourceName: source.name };
   const waits = [];   // [kind, Promise<results[]>]
-  const ask = (event) => { if (findReactions(event, candidates(ctx)).length) waits.push([event.kind, runAndWait(event, ctx)]); };
+  let held = false;
+  const ask = (event, hold = false) => {
+    if (!findReactions(event, candidates(ctx)).length) return;
+    // Blur the card for players first, then open the windows.
+    if (hold && !held) { held = true; holdCard(message, true); }
+    waits.push([event.kind, runAndWait(event, ctx)]);
+  };
+
+  // The Object Action provokes Opportunity Attacks (it doesn't hold anything up).
+  if (item && dc20.isObjectAction(item)) provoke(source, "object");
 
   // A spell (MP Effect) being cast: Spell Duel. dc20rpg's duel popup asks for these numbers.
   if (item && dc20.isMpEffect(item)) {
     ctx.duel = { check: message.winningRoll?.total ?? message.system.coreRoll?.total ?? "",
       mana: Number(item.system?.costs?.resources?.mana) || 0, ap: Math.max(1, dc20.apCostOf(item)) };
-    ask({ kind: "mpEffectCast", id: `${message.id}:cast`, sourceId: source.id, subjectIds: targets.map(x => x.id), apCost: ctx.duel.ap });
+    ask({ kind: "mpEffectCast", id: `${message.id}:cast`, sourceId: source.id, subjectIds: targets.map(x => x.id), apCost: ctx.duel.ap }, true);
   }
-  if (dc20.isTargetedRollCard(message) && dc20.actionTypeOf(message) === "attack") {
-    const defense = dc20.defenseOf(message);
-    ask({ kind: "targetedByAttack", id: `${message.id}:targeted`, sourceId: source.id, subjectIds: targets.map(x => x.id), defense });
-    const hitIds = Object.values(message.targets).filter(x => x.attackOutcome?.type === "success")
-      .map(x => targets.find(tk => tk.actor === x.actor)?.id).filter(Boolean);
-    if (hitIds.length) ask({ kind: "hitByAttack", id: `${message.id}:hit`, sourceId: source.id, subjectIds: hitIds, defense });
-  }
-  if (!waits.length) return null;
+  const isAttack = dc20.isTargetedRollCard(message) && dc20.actionTypeOf(message) === "attack";
+  const defense = isAttack ? dc20.defenseOf(message) : null;
+  if (isAttack) ask({ kind: "targetedByAttack", id: `${message.id}:targeted`, sourceId: source.id, subjectIds: targets.map(x => x.id), defense }, true);
+
+  // Parry, Brace, Spell Duel...: decided before the result is known (DC20's Defense Maneuvers tip), so these
+  // windows open while the dice are still rolling, and the card's numbers stay blurred for players until answered.
+  try {
+    await Promise.all(waits.map(([, p]) => p));
+    if (held) { held = false; holdCard(message, false); }
+    await afterDice(message);
+    // "Is hit by an Attack" (Protect...) needs the hit, so it comes after.
+    if (isAttack) {
+      const hitIds = Object.values(message.targets).filter(x => x.attackOutcome?.type === "success")
+        .map(x => targets.find(tk => tk.actor === x.actor)?.id).filter(Boolean);
+      if (hitIds.length) ask({ kind: "hitByAttack", id: `${message.id}:hit`, sourceId: source.id, subjectIds: hitIds, defense });
+    }
+    if (!waits.length) return null;
 
   // The card's results wait for the answers (see auto-apply).
-  const all = await Promise.all(waits.map(([kind, p]) => p.then(results => ({ kind, used: results.some(r => r?.used) }))));
-  return { duel: all.some(a => a.kind === "mpEffectCast" && a.used), used: all.some(a => a.used) };
+    const all = await Promise.all(waits.map(([kind, p]) => p.then(results => ({ kind, used: results.some(r => r?.used) }))));
+    return { duel: all.some(a => a.kind === "mpEffectCast" && a.used), used: all.some(a => a.used) };
+  } finally {
+    if (held) holdCard(message, false);
+  }
+}
+
+// ------------------------------------------------------------------ held cards
+
+/** Blur a card's numbers for players (not the GM or whoever rolled it) while Reactions to it are decided. */
+function holdCard(message, on) {
+  const data = { type: "cardHold", id: message.id, on };
+  game.socket.emit(SOCKET, data);
+  onCardHold(data);
+}
+
+const heldCards = new Set();
+function onCardHold({ id, on }) {
+  if (on) heldCards.add(id); else heldCards.delete(id);
+  document.querySelectorAll(`.chat-message[data-message-id="${id}"]`).forEach(el => markHeld(el, game.messages.get(id)));
+}
+
+function markHeld(el, message) {
+  const hide = heldCards.has(message?.id) && !game.user.isGM && message?.author?.id !== game.user.id;
+  el.classList.toggle("dc20ca-held", hide);
+}
+
+// ------------------------------------------------------------------ other things that provoke
+
+/**
+ * Opportunity Attack's other Triggers: a creature in your Melee Range draws a Weapon or Spell Focus,
+ * picks an item up, or takes the Object Action. Prompts everyone it's in reach of; nothing waits.
+ */
+function provoke(token, why) {
+  if (!isActiveGM() || !setting("reactionPrompts") || !inCombat() || !token) return;
+  const near = combatTokens().filter(o => o.id !== token.id
+    && spacesBetween(box(o), box(token)) <= meleeReach(dc20.reachBonusOf(o.actor))).map(o => o.id);
+  if (!near.length) return;
+  const event = { kind: "leavesMelee", id: `provoke:${token.id}:${foundry.utils.randomID()}`, sourceId: token.id, subjectIds: [] };
+  run(event, { sourceName: token.name, leftMeleeOf: new Set(near), provoke: why });
+}
+
+function provokerToken(actor) {
+  const combat = game.combat;
+  const c = combat?.combatants.find(cb => cb.actor === actor || cb.actorId === actor?.id);
+  return c?.token?.object ?? actor?.getActiveTokens?.()[0] ?? null;
 }
 
 /** Called by auto-apply after it applies damage. */
@@ -258,7 +342,7 @@ function promptsFor(event, ctx) {
         id: foundry.utils.randomID(), actorUuid: reactor.actor.uuid, tokenId: reactor.id, reactorName: reactor.name,
         kind: event.kind, sourceName: ctx.sourceName ?? "", actionName: ctx.itemName ?? "",
         subjectName: f.subjectId ? canvas.tokens.get(f.subjectId)?.name ?? "" : "", subjectIsSelf: f.subjectId === reactor.id,
-        timeout: setting("reactionTimeout"), duel: ctx.duel ?? null, options: [] } };
+        timeout: setting("reactionTimeout"), duel: ctx.duel ?? null, provoke: ctx.provoke ?? null, options: [] } };
       byReactor.set(reactor.id, entry);
     }
     const attacks = event.kind === "leavesMelee" ? dc20.meleeAttackOptions(reactor.actor) : [];
@@ -304,7 +388,8 @@ function showPrompt(p) {
 function triggerText(p) {
   const you = t("You");
   const subject = p.subjectIsSelf ? you : p.subjectName;
-  const key = p.subjectIsSelf && ["targetedByAttack", "hitByAttack"].includes(p.kind) ? `${p.kind}You` : p.kind;
+  const key = p.provoke ? `provoke.${p.provoke}`
+    : p.subjectIsSelf && ["targetedByAttack", "hitByAttack"].includes(p.kind) ? `${p.kind}You` : p.kind;
   return t(`Trigger.${key}`, { source: p.sourceName, subject, action: p.actionName });
 }
 
@@ -329,7 +414,8 @@ async function askReaction(p) {
     label: `${o.name} (${o.cost})`
   }));
   buttons.push({ action: "none", label: t("DoNotReact") });
-  const options = await Promise.all(p.options.map(o => optionHTML(actor, o)));
+  const options = await Promise.all(p.options.map((o, i) => optionHTML(actor, o, i)));
+  let withOptions = null;   // index of the option whose "Roll window" button was used
   const bar = seconds > 0 ? `<div class="dc20ca-countdown" data-level="high"><div class="track"><div class="bar"></div></div>
     <span class="label">${t("ResolvesIn", { n: seconds })}</span></div>` : "";
   let timer = null;
@@ -342,6 +428,12 @@ async function askReaction(p) {
     rejectClose: false,
     render: (_event, app) => {
       openWindows.set(p.id, app);
+      // "Roll window": use this option through DC20's roll window (extra AP for ADV, Maneuvers, SP enhancements).
+      app.element.querySelectorAll("[data-with-options]").forEach(b => b.addEventListener("click", ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        withOptions = Number(b.dataset.withOptions);
+        app.close();
+      }));
       if (!(seconds > 0)) return;
       let left = seconds;
       const root = app.element.querySelector(".dc20ca-countdown");
@@ -365,7 +457,8 @@ async function askReaction(p) {
     }
   }).catch(() => null).finally(() => { clearInterval(timer); openWindows.delete(p.id); awaiting(p, false); });
 
-  const option = typeof choice === "string" && choice.startsWith("use") ? p.options[Number(choice.slice(3))] : null;
+  const picked = withOptions != null ? withOptions : typeof choice === "string" && choice.startsWith("use") ? Number(choice.slice(3)) : null;
+  const option = picked != null ? p.options[picked] : null;
   const item = option && actor.items.get(option.itemId);
   if (!item) return { used: false };
 
@@ -375,11 +468,11 @@ async function askReaction(p) {
   canvas.tokens?.get(p.tokenId)?.control({ releaseOthers: true });
   if (p.kind === "mpEffectCast" && p.duel) prefillSpellDuel(p.duel);
   // Only counts as used if its card was posted (closing the dialog or popup cancels it).
-  return { used: await rollAndWait(item, option.quick && setting("reactionQuickRoll")) };
+  return { used: await rollAndWait(item, withOptions == null && option.quick && setting("reactionQuickRoll")) };
 }
 
 /** One option in a Reaction window: name, cost, what it does in a line, and the full text to open. */
-async function optionHTML(actor, o) {
+async function optionHTML(actor, o, index) {
   const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
   const item = actor.items.get(o.itemId);
   if (!item) return "";
@@ -391,7 +484,10 @@ async function optionHTML(actor, o) {
   const what = dc20.summaryOf(item);
   const html = dc20.descriptionOf(item);
   const full = html ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: item, secrets: item.isOwner }) : "";
-  const line = `<span class="name"><img src="${esc(item.img)}" alt=""> ${esc(o.name)} <span class="cost">${esc(o.cost)}</span></span>
+  // Quick options roll at once; this button opens DC20's roll window instead, to spend more AP or SP on it.
+  const opts = o.quick && setting("reactionQuickRoll")
+    ? `<button type="button" class="with-options" data-with-options="${index}" data-tooltip="${esc(t("WithOptionsHint"))}"><i class="fa-solid fa-sliders"></i> ${t("WithOptions")}</button>` : "";
+  const line = `<span class="name"><img src="${esc(item.img)}" alt=""> ${esc(o.name)} <span class="cost">${esc(o.cost)}</span>${opts}</span>
     ${facts.length ? `<span class="facts">${esc(facts.join(" · "))}</span>` : ""}
     ${what ? `<span class="what">${esc(what)}</span>` : ""}`;
   return full

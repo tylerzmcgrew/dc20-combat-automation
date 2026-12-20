@@ -304,8 +304,10 @@ export const rollItem = (item, quickRoll = false) => item.roll({ quickRoll });
 /** "2 Slashing" / "1d6 Healing": the item's damage and healing formulas, for tooltips. */
 export function damageTextOf(item) {
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
+  // Monsters' damage is often "@sdmg" (their scaling damage): show the number instead.
+  const sdmg = String(item?.actor?.system?.scaling?.damage ?? "");
   return Object.values(item?.system?.formulas ?? {}).filter(f => f?.formula)
-    .map(f => `${f.formula} ${cap(f.category === "healing" ? (f.type || "healing") : f.type)}`.trim()).join(" + ");
+    .map(f => `${sdmg ? String(f.formula).replace(/@sdmg\b/g, sdmg) : f.formula} ${cap(f.category === "healing" ? (f.type || "healing") : f.type)}`.trim()).join(" + ");
 }
 
 /** Hostile tokens as DC20 sees sides: opposite dispositions (neutral counts as neither). */
@@ -332,4 +334,19 @@ export function movementOf(doc) {
     speed, extraAP,
     ap: Number(actor?.system?.resources?.ap?.value) || 0
   };
+}
+
+/** dc20rpg's Object Action (a basic action item). Taking it provokes Opportunity Attacks. */
+export function isObjectAction(item) {
+  return item?.type === "basicAction" && (item.system?.itemKey === "object" || item.flags?.dc20BasicActionKey === "object");
+}
+
+/** Weapons and Spell Focuses: drawing one provokes Opportunity Attacks. */
+export function isWeaponOrFocus(item) {
+  return ["weapon", "spellFocus"].includes(item?.type) && item.system?.itemKey !== "unarmedStrike";
+}
+
+/** Things you can carry and pick up off the ground. */
+export function isPhysicalItem(item) {
+  return ["weapon", "equipment", "spellFocus", "consumable", "loot"].includes(item?.type);
 }

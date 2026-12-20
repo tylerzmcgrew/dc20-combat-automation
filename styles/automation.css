@@ -144,3 +144,9 @@ body.dc20ca-carousel .dc20ca-banner, body.dc20ca-carousel #dc20ca-awaiting { top
 /* Action tooltips grow with the bar */
 #tooltip.dc20ca-tip { font-size: calc(15px * var(--dc20ca-scale)); max-width: calc(380px * var(--dc20ca-scale)); line-height: 1.35; padding: calc(8px * var(--dc20ca-scale)) calc(11px * var(--dc20ca-scale)); text-align: left; }
 #tooltip.dc20ca-tip .dc20ca-what { max-width: calc(360px * var(--dc20ca-scale)); }
+/* Reaction window: open this option in DC20's roll window */
+.dc20ca-reaction .with-options { margin-left: auto; flex: 0 0 auto; width: auto; height: auto; padding: 1px 8px; font-size: 12px; line-height: 18px; }
+/* Card numbers stay hidden from players while Reactions to it (Parry...) are decided */
+.chat-message.dc20ca-held .dice-total, .chat-message.dc20ca-held .dice-tooltip, .chat-message.dc20ca-held .dice-result,
+.chat-message.dc20ca-held .target-outcome, .chat-message.dc20ca-held .roll-outcome { filter: blur(6px); pointer-events: none; }
+.chat-message.dc20ca-held::after { content: "Reactions pending…"; display: block; text-align: center; font-size: 12px; opacity: .8; }

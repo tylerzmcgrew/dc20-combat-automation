@@ -121,6 +121,11 @@
         "hitByAttack": "hit",
         "takesDamage": "damage",
         "failsCheck": "failed Check"
+      },
+      "provoke": {
+        "object": "{source} takes the Object Action in your reach.",
+        "draw": "{source} draws a Weapon or Spell Focus in your reach.",
+        "pickup": "{source} picks an item up in your reach."
       }
     },
     "SustainOneOutOfCombat": "Outside of Combat you can only Sustain 1 effect at a time.",
@@ -198,6 +203,8 @@
     },
     "Skip": "Skip",
     "SkipHint": "Close their window as \"Do not react\"",
-    "EffectEnded": "{effect} ended on {name} (its time is up)."
+    "EffectEnded": "{effect} ended on {name} (its time is up).",
+    "WithOptions": "Roll window",
+    "WithOptionsHint": "Use it through DC20's roll window, to spend more AP (ADV) or SP (Maneuvers, enhancements) on it."
   }
 }

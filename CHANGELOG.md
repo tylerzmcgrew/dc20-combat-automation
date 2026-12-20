@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Reaction windows: a **Roll window** button on each option opens DC20's roll window, so you can spend extra AP (ADV) or SP (Maneuvers, enhancements) on a Reaction.
+- Opportunity Attacks are also offered when a creature in your reach takes the Object Action, draws a Weapon or Spell Focus, or picks an item up.
+- Parry, Brace and other "you're attacked" Reactions, and Spell Duel, are now asked before the result is known: the windows open while the dice roll, and the card's numbers are blurred for players until everyone has answered.
+- Monster damage in Reaction windows shows the number instead of "@sdmg".
+
 ## 0.1.1 (2026-12-19)
 - Bigger HUD, sized like DAS: full size at 1920×1080 (160 px portrait, 52 px slots, 128 px End Turn, larger turn cards and party portraits), scaled to the window, never below 60%. New "HUD size" setting (per computer). Action bar has 10 slots per row; tooltips grow with it.
 
