@@ -38,7 +38,7 @@
       },
       "reactionTimeout": {
         "name": "Reaction prompt timeout (seconds)",
-        "hint": "Close an unanswered prompt after this long. 0 keeps it open."
+        "hint": "How long a Reaction window stays open before it resolves as \"Do not react\". 0 keeps it open."
       },
       "oneSustainOutOfCombat": {
         "name": "One Sustained effect outside combat",
@@ -63,25 +63,55 @@
       "releaseTargets": {
         "name": "Release targets automatically",
         "hint": "Clear your targets after your roll card is posted, and when the turn changes (this computer only)."
+      },
+      "reactionQuickRoll": {
+        "name": "Reactions roll straight away",
+        "hint": "Picking an attack or Reaction in the prompt rolls it at once, without DC20's roll dialog, like DAS. Spell Duel always opens its own box."
+      },
+      "clickToAttack": {
+        "name": "Click an enemy to attack",
+        "hint": "On your turn, with your token selected, hovering an enemy shows the attack a click would make and its hit chance; clicking makes it (best melee attack in reach, else ranged). This computer only."
+      },
+      "mouseQuickRoll": {
+        "name": "Mouse attacks skip the dialog",
+        "hint": "Attacks made by clicking an enemy roll without DC20's roll dialog (Shift-click does this anyway). This computer only."
+      },
+      "initiativeStrip": {
+        "name": "Initiative strip",
+        "hint": "In combat, show the turn order as portraits across the top of the screen. This computer only."
+      },
+      "partyPortraits": {
+        "name": "Party portraits",
+        "hint": "Show the player characters on the scene down the left side, with Health and AP. Click one to select it. This computer only."
+      },
+      "floatingText": {
+        "name": "Floating text",
+        "hint": "Show rolls, hits, misses, damage, healing, conditions and Reactions as text rising over the tokens. This computer only."
       }
     },
     "Summary": "<strong>{name}</strong> applied:",
-    "ReactionTitle": "Reaction: {name}",
-    "UseReaction": "Use {name}?",
+    "ReactionTitle": "Reaction — {name}",
     "CostAP": "{ap} AP",
     "CostRP": "{ap} AP, {rp} Reaction Points",
-    "Use": "Use",
-    "Skip": "Skip",
     "Trigger": {
-      "leavesMelee": "{source} is leaving your Melee Range.",
+      "leavesMelee": "{source} leaves your reach.",
       "mpEffectCast": "{source} is casting {action}.",
-      "targetedByAttack": "{source} targets {subject} with {action}.",
-      "hitByAttack": "{source} hit {subject} with {action}.",
+      "targetedByAttack": "{source} is about to attack {subject} with {action}.",
+      "hitByAttack": "{source} hits {subject} with {action}.",
       "takesDamage": "You took damage from {action}.",
-      "failsCheck": "{subject} failed a Check."
+      "failsCheck": "{subject} failed a Check.",
+      "targetedByAttackYou": "{source} is about to attack you with {action}.",
+      "hitByAttackYou": "{source} hits you with {action}.",
+      "short": {
+        "leavesMelee": "Opportunity Attack",
+        "mpEffectCast": "Spell Duel",
+        "targetedByAttack": "attacked",
+        "hitByAttack": "hit",
+        "takesDamage": "damage",
+        "failsCheck": "failed Check"
+      }
     },
     "SustainOneOutOfCombat": "Outside of Combat you can only Sustain 1 effect at a time.",
-    "AttackWith": "Attack with",
     "MoveHeld": "{name}'s move waits for Opportunity Attacks.",
     "SpellDuelHold": "Spell Duel against <strong>{name}</strong>: nothing was applied. Settle the duel, then use the card's buttons.",
     "PickTargets": "pick {n} target(s) ({picked}/{n})",
@@ -109,6 +139,43 @@
       "features": "Features",
       "items": "Items",
       "reactions": "Reactions"
+    },
+    "DoNotReact": "Do not react",
+    "React": "React?",
+    "ResolvesIn": "Resolves automatically in {n} s",
+    "You": "you",
+    "WaitingFor": "Waiting for {name}'s Reaction…",
+    "ReactionUsed": "Reaction used",
+    "NotYourTurn": "It is not your turn.",
+    "EndTurn": "End turn",
+    "TheirTurn": "{name}'s turn",
+    "Round": "Round {n}",
+    "PrevTurn": "Previous turn",
+    "NextRound": "Next round",
+    "BarHint": "Shift: quick roll · Right-click: open · 1-0: use",
+    "VsDefense": "vs {def}",
+    "Range": {
+      "melee": "Melee {n}",
+      "ranged": "Range {n}",
+      "ranged2": "Range {n}/{m}",
+      "area": "Area"
+    },
+    "Type": {
+      "weapon": "Weapon",
+      "spell": "Spell",
+      "maneuver": "Maneuver",
+      "basicAction": "Action",
+      "feature": "Feature",
+      "consumable": "Item",
+      "equipment": "Equipment",
+      "spellFocus": "Focus",
+      "technique": "Technique",
+      "infusion": "Infusion"
+    },
+    "Res": {
+      "mana": "Mana Points",
+      "stamina": "Stamina Points",
+      "grit": "Grit"
     }
   }
 }

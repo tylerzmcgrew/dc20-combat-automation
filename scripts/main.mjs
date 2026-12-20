@@ -6,11 +6,13 @@ import { initReactions } from "./foundry/reactions.mjs";
 import { initSustain } from "./foundry/sustain.mjs";
 import { initTargeting } from "./foundry/targeting.mjs";
 import { initHud, refreshHud } from "./foundry/hud.mjs";
+import { initStrip, refreshStrip } from "./foundry/strip.mjs";
+import { initFloat } from "./foundry/float.mjs";
 import * as dc20 from "./foundry/dc20.mjs";
 
 Hooks.once("init", () => {
   registerSettings();
-  game.modules.get(MODULE_ID).api = { rules, dc20, refreshHud };
+  game.modules.get(MODULE_ID).api = { rules, dc20, refreshHud, refreshStrip };
 });
 
 Hooks.once("ready", () => {
@@ -27,5 +29,7 @@ Hooks.once("ready", () => {
   initSustain();
   initTargeting();
   initHud();
+  initStrip();
+  initFloat();
   log(`ready on dc20rpg ${game.system.version}`);
 });

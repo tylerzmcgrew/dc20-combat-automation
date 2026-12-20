@@ -14,7 +14,8 @@ export function registerSettings() {
   world("conditions", String, "auto", { choices: AUTO_OFF });
   world("summary", Boolean, true);
   world("reactionPrompts", Boolean, true);
-  world("reactionTimeout", Number, 30, { range: { min: 0, max: 120, step: 5 } });
+  world("reactionTimeout", Number, 15, { range: { min: 0, max: 120, step: 5 } });
+  world("reactionQuickRoll", Boolean, true);
   world("oneSustainOutOfCombat", Boolean, true);
   world("hitChance", String, "all", { choices: { all: "DC20CA.Choice.all", gm: "DC20CA.Choice.gm", off: "DC20CA.Choice.hide" } });
   const client = (key, def, extra = {}) => world(key, Boolean, def, { scope: "client", ...extra });
@@ -22,6 +23,11 @@ export function registerSettings() {
   client("actionBar", true, { onChange: refresh });
   client("hideHotbar", true, { onChange: refresh });
   client("targetingMode", true);
+  client("clickToAttack", true);
+  client("mouseQuickRoll", false);
+  client("initiativeStrip", true, { onChange: () => game.modules.get(MODULE_ID).api?.refreshStrip?.() });
+  client("partyPortraits", true, { onChange: () => game.modules.get(MODULE_ID).api?.refreshStrip?.() });
+  client("floatingText", true);
   client("releaseTargets", true);
 }
 

@@ -3,6 +3,9 @@
  * a banner says what to pick, hovering a token shows the hit chance and a line to it (green in range,
  * yellow long range, red out of range), Esc or right-click cancels. Once enough targets are picked,
  * DC20's own roll dialog opens. Targets are released after the roll and when the turn changes.
+ *
+ * On your turn, with your token selected, hovering an enemy shows the attack a click would make (best melee
+ * attack in reach, else ranged) with its hit chance, and clicking the enemy makes that attack.
  */
 import { MODULE_ID, t } from "../constants.mjs";
 import { hitChance, rangeBand, targetsNeeded, spacesBetween } from "../rules/index.mjs";
@@ -101,13 +104,13 @@ function onMove(ev) {
   mode.badge.hidden = false;
 }
 
-function badgeHTML(p, target) {
+function badgeHTML(p, target, data = mode?.data) {
   const pct = x => `${Math.round(x * 100)}%`;
-  const rows = [`<strong>${foundry.utils.escapeHTML(target.name)}</strong>`];
+  const rows = [`${foundry.utils.escapeHTML(target.name)}`];
   const show = setting("hitChance");
   if (p.odds && (show === "all" || (show === "gm" && game.user.isGM))) {
     rows.push(`<span class="big">${pct(p.odds.hit)}</span> ${t("ToHit")}`
-      + (game.user.isGM ? ` <span class="dim">(${mode.data.defense === "area" ? "AD" : "PD"} ${p.defense})</span>` : ""));
+      + (game.user.isGM ? ` <span class="dim">(${data.defense === "area" ? "AD" : "PD"} ${p.defense})</span>` : ""));
     if (p.odds.hit > 0) rows.push(`<span class="dim">${t("HeavyBrutal", { heavy: pct(p.odds.heavy), brutal: pct(p.odds.brutal) })}</span>`);
   }
   rows.push(`${t(`Band.${p.band}`)} <span class="dim">· ${t("Spaces", { n: p.distance })}</span>`);
@@ -145,7 +148,60 @@ function releaseTargets() {
   canvas.tokens.setTargets?.([]) ?? game.user.targets.forEach(tk => tk.setTarget(false, { releaseOthers: false }));
 }
 
+// ------------------------------------------------------------------ click an enemy to attack
+
+let attackBadge = null;
+
+/** Hide the hover badge (a window opened over the map, the turn changed...). */
+export function hideBadges() {
+  if (attackBadge) attackBadge.hidden = true;
+  document.body.classList.remove("dc20ca-attack-cursor");
+}
+
+/** The attack a click on `target` would make, or null. */
+function clickAttack(target) {
+  if (!setting("clickToAttack") || mode || !game.combat?.started) return null;
+  const me = canvas.tokens.controlled.length === 1 ? canvas.tokens.controlled[0] : null;
+  if (!me?.actor?.isOwner || !target?.actor || target.id === me.id || game.combat.combatant?.tokenId !== me.id) return null;
+  if (!dc20.hostileTo(me, target)) return null;
+  const { melee, ranged } = dc20.basicAttackFor(me.actor);
+  const inReach = melee && preview(me, melee, target).band === "in";
+  const item = inReach ? melee : (ranged ?? melee);
+  return item ? { me, item } : null;
+}
+
+function onHover(ev) {
+  if (mode) return;
+  const target = onBoard(ev) && canvas.ready ? tokenAt(ev) : null;
+  const plan = target ? clickAttack(target) : null;
+  document.body.classList.toggle("dc20ca-attack-cursor", !!plan);
+  if (!plan) { if (attackBadge) attackBadge.hidden = true; return; }
+  attackBadge ??= Object.assign(document.createElement("div"), { className: "dc20ca-badge" });
+  if (!attackBadge.isConnected) document.body.append(attackBadge);
+  const data = dc20.barItemOf(plan.item);
+  const p = preview(plan.me, plan.item, target, data);
+  attackBadge.innerHTML = `<img src="${data.img}" alt="" class="icon"> <strong>${foundry.utils.escapeHTML(data.name)}</strong><br>` + badgeHTML(p, target, data);
+  attackBadge.className = `dc20ca-badge ${p.band}`;
+  attackBadge.style.left = `${ev.clientX + 18}px`;
+  attackBadge.style.top = `${ev.clientY + 18}px`;
+  attackBadge.hidden = false;
+}
+
+function onAttackClick(ev) {
+  if (mode || ev.button !== 0 || !onBoard(ev) || !canvas.ready) return;
+  const target = tokenAt(ev);
+  const plan = target ? clickAttack(target) : null;
+  if (!plan) return;
+  ev.stopPropagation();
+  ev.preventDefault();
+  if (attackBadge) attackBadge.hidden = true;
+  canvas.tokens.setTargets?.([target.id]) ?? target.setTarget(true, { releaseOthers: true });
+  dc20.rollItem(plan.item, ev.shiftKey || setting("mouseQuickRoll"));
+}
+
 export function initTargeting() {
+  document.addEventListener("pointermove", onHover, true);
+  document.addEventListener("pointerdown", onAttackClick, true);
   Hooks.on("createChatMessage", message => {
     if (!setting("releaseTargets") || message.author?.id !== game.user.id) return;
     if (message.system?.messageType !== "roll") return;
@@ -155,4 +211,6 @@ export function initTargeting() {
     if (setting("releaseTargets") && ("turn" in changes || "round" in changes)) releaseTargets();
   });
   Hooks.on("canvasTearDown", cancel);
+  Hooks.on("updateCombat", hideBadges);
+  Hooks.on("controlToken", hideBadges);
 }

@@ -11,6 +11,7 @@ import { SOCKET, log, t } from "../constants.mjs";
 import { KNOWN_TRIGGERS, parseTrigger, findReactions, leftMeleeRange, spacesBetween, meleeReach, damageCategory } from "../rules/index.mjs";
 import { setting } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
+import { hideBadges } from "./targeting.mjs";
 
 const seenCards = new Set();
 const waiting = new Map();   // request / prompt id -> resolve
@@ -33,15 +34,26 @@ export function initReactions() {
     reactToCard(message);
   });
 
-  // Runs on the client that moves the token.
-  Hooks.on("preUpdateToken", (doc, changes, options) => {
-    if (options.dc20caReacted || !("x" in changes || "y" in changes)) return;
-    if (!setting("reactionPrompts") || !inCombat() || !doc.object) return;
-    const move = moveEvent(doc, { x: doc.x, y: doc.y }, { x: changes.x ?? doc.x, y: changes.y ?? doc.y });
+  // Runs on the client that moves the token. Foundry's own "refuse this move" hook, so its movement
+  // state stays clean; the move is made again once the Opportunity Attacks are done.
+  Hooks.on("preMoveToken", (doc, movement, options) => {
+    if (options.dc20caReacted || !setting("reactionPrompts") || !inCombat() || !doc.object) return;
+    const to = movement.destination ?? {};
+    const move = moveEvent(doc, { x: doc._source.x, y: doc._source.y }, { x: to.x ?? doc._source.x, y: to.y ?? doc._source.y });
     if (!move || !findReactions(move.event, candidates(move.ctx)).length) return;
-    holdMove(doc, changes, move);
+    refundMovePoints(doc, movement);
+    holdMove(doc, { x: to.x, y: to.y, elevation: to.elevation ?? doc._source.elevation }, move);
     return false;
   });
+}
+
+/** DC20 charges Move Points before this hook runs; give them back, since the move is made again later. */
+function refundMovePoints(doc, movement) {
+  if (!doc.shouldSubtractMovePoints?.() || !doc.actor) return;
+  const cost = Number(movement.passed?.cost) || 0;
+  if (!cost) return;
+  doc.movementCostHistory?.pop?.();
+  doc.actor.update({ "system.movePoints": (Number(doc.actor.system.movePoints) || 0) + cost });
 }
 
 const isActiveGM = () => !!game.users.activeGM?.isSelf;
@@ -51,6 +63,8 @@ function onSocket(data) {
   if (!data?.type) return;
   if (data.type === "reactionPrompt" && data.userId === game.user.id) {
     showPrompt(data.prompt).then(result => game.socket.emit(SOCKET, { type: "reactionResult", id: data.prompt.id, result }));
+  } else if (data.type === "awaiting") {
+    onAwaiting(data);
   } else if (data.type === "reactionResult" || data.type === "moveReactionsDone") {
     waiting.get(data.id)?.(data.result);
   } else if (data.type === "moveReactions" && isActiveGM()) {
@@ -98,8 +112,7 @@ async function holdMove(doc, changes, move) {
     game.socket.emit(SOCKET, { type: "moveReactions", id, event: move.event, ctx });
     await waitFor(id, promptWait() + 60000);
   }
-  const resume = Object.fromEntries(Object.entries(changes).filter(([k]) => !k.startsWith("_")));
-  await doc.update(resume, { dc20caReacted: true });
+  await doc.update(changes, { dc20caReacted: true });
 }
 
 // ------------------------------------------------------------------ other events
@@ -204,24 +217,34 @@ function candidates(ctx) {
 
 // ------------------------------------------------------------------ prompting
 
+/**
+ * One prompt per reacting creature, DAS style: one button per thing it can do (each melee attack for an
+ * Opportunity Attack, each Reaction otherwise) and "Do not react".
+ */
 function promptsFor(event, ctx) {
   const found = findReactions(event, candidates(ctx));
   if (found.length) log(`reactions for ${event.kind}:`, found.map(f => `${canvas.tokens.get(f.reactorId)?.name}: ${f.name}`).join(", "));
-  return found.map(f => {
+  const byReactor = new Map();
+  for (const f of found) {
     const reactor = canvas.tokens.get(f.reactorId);
-    if (!reactor) return null;
+    if (!reactor) continue;
     // Point attacks back at the mover or caster; protective Reactions at the one being helped.
     const aimAt = ["leavesMelee", "mpEffectCast"].includes(event.kind) ? event.sourceId : (f.subjectId ?? event.sourceId);
-    return {
-      userId: recipientFor(reactor.actor),
-      prompt: {
-        id: foundry.utils.randomID(), actorUuid: reactor.actor.uuid, tokenId: reactor.id, itemId: f.itemId,
-        reactorName: reactor.name, aimAt, pay: f.pay, kind: event.kind,
-        sourceName: ctx.sourceName ?? "", subjectName: f.subjectId ? canvas.tokens.get(f.subjectId)?.name ?? "" : "",
-        actionName: ctx.itemName ?? "", timeout: setting("reactionTimeout"), duel: ctx.duel ?? null
-      }
-    };
-  }).filter(Boolean);
+    const cost = f.pay.rp ? t("CostRP", { ap: f.pay.ap, rp: f.pay.rp }) : t("CostAP", { ap: f.pay.ap });
+    let entry = byReactor.get(reactor.id);
+    if (!entry) {
+      entry = { userId: recipientFor(reactor.actor), prompt: {
+        id: foundry.utils.randomID(), actorUuid: reactor.actor.uuid, tokenId: reactor.id, reactorName: reactor.name,
+        kind: event.kind, sourceName: ctx.sourceName ?? "", actionName: ctx.itemName ?? "",
+        subjectName: f.subjectId ? canvas.tokens.get(f.subjectId)?.name ?? "" : "", subjectIsSelf: f.subjectId === reactor.id,
+        timeout: setting("reactionTimeout"), duel: ctx.duel ?? null, options: [] } };
+      byReactor.set(reactor.id, entry);
+    }
+    const attacks = event.kind === "leavesMelee" ? dc20.meleeAttackOptions(reactor.actor) : [];
+    if (attacks.length) for (const a of attacks) entry.prompt.options.push({ itemId: a.id, name: a.name, cost, aimAt, quick: true });
+    else entry.prompt.options.push({ itemId: f.itemId, name: f.name, cost, aimAt, quick: event.kind !== "mpEffectCast" });
+  }
+  return [...byReactor.values()];
 }
 
 /** Send prompts and don't wait (the roll has already happened). */
@@ -247,50 +270,90 @@ function recipientFor(actor) {
   return (player ?? game.users.activeGM ?? game.user).id;
 }
 
-let openPrompts = 0;
+// Windows on this computer open one after another, like DAS: a new one waits for the one before it.
+let line = Promise.resolve();
 
 /** Shows the prompt; resolves with {used} once it's answered and, if used, rolled. */
-async function showPrompt(p) {
+function showPrompt(p) {
+  const run = line.then(() => askReaction(p));
+  line = run.catch(() => {});
+  return run;
+}
+
+function triggerText(p) {
+  const you = t("You");
+  const subject = p.subjectIsSelf ? you : p.subjectName;
+  const key = p.subjectIsSelf && ["targetedByAttack", "hitByAttack"].includes(p.kind) ? `${p.kind}You` : p.kind;
+  return t(`Trigger.${key}`, { source: p.sourceName, subject, action: p.actionName });
+}
+
+async function askReaction(p) {
   const actor = fromUuidSync(p.actorUuid);
-  const item = actor?.items?.get(p.itemId);
-  if (!item) return { used: false };
-  const why = t(`Trigger.${p.kind}`, { source: p.sourceName, subject: p.subjectName, action: p.actionName });
-  const cost = p.pay.rp ? t("CostRP", { ap: p.pay.ap, rp: p.pay.rp }) : t("CostAP", { ap: p.pay.ap });
+  if (!actor || !p.options?.length) return { used: false };
   const esc = s => foundry.utils.escapeHTML?.(s) ?? s;
-
-  // An Opportunity Attack is a Melee Martial Attack: let them pick which attack to roll.
-  const attacks = p.kind === "leavesMelee" ? dc20.meleeAttackOptions(actor) : [];
-  const picker = attacks.length ? `<label class="dc20ca-attack">${t("AttackWith")}
-    <select name="attack">${attacks.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></label>` : "";
-  const content = `<div class="dc20ca-prompt"><img src="${item.img}" width="40" height="40">
-    <p><strong>${esc(p.reactorName)}</strong>: ${esc(why)}</p><p>${esc(t("UseReaction", { name: item.name }))} <em>(${cost})</em></p></div>${picker}`;
-
-  let dialog;
-  const timer = p.timeout > 0 ? setTimeout(() => dialog?.close(), p.timeout * 1000) : null;
-  const offset = openPrompts++ * 30;
+  const seconds = Number(p.timeout) || 0;
+  awaiting(p, true);
+  hideBadges();
+  const buttons = p.options.map((o, i) => ({
+    action: `use${i}`, icon: "fa-solid fa-bolt", default: i === 0,
+    label: `${o.name} (${o.cost})`
+  }));
+  buttons.push({ action: "none", label: t("DoNotReact") });
+  const bar = seconds > 0 ? `<div class="dc20ca-countdown" data-level="high"><div class="track"><div class="bar"></div></div>
+    <span class="label">${t("ResolvesIn", { n: seconds })}</span></div>` : "";
+  let timer = null;
   const choice = await foundry.applications.api.DialogV2.wait({
-    window: { title: t("ReactionTitle", { name: item.name }), icon: "fa-solid fa-bolt" },
-    position: { width: 400, top: 120 + offset, left: Math.max(20, (window.innerWidth - 400) / 2 + offset) },
-    content,
-    buttons: [
-      { action: "use", label: t("Use"), icon: "fa-solid fa-check", default: true,
-        callback: (_e, button) => ({ use: true, attack: button.form?.elements?.attack?.value }) },
-      { action: "skip", label: t("Skip"), icon: "fa-solid fa-xmark" }
-    ],
+    window: { title: t("ReactionTitle", { name: p.reactorName }), icon: "fa-solid fa-bolt" },
+    classes: ["dc20ca-reaction"],
+    position: { width: 520 },
+    content: `<p>${esc(triggerText(p))} ${t("React")}</p>${bar}`,
+    buttons,
     rejectClose: false,
-    render: (_event, app) => { dialog = app; }
-  }).catch(() => null).finally(() => { openPrompts = Math.max(0, openPrompts - 1); });
-  if (timer) clearTimeout(timer);
-  if (!choice?.use) return { used: false };
+    render: (_event, app) => {
+      if (!(seconds > 0)) return;
+      let left = seconds;
+      const root = app.element.querySelector(".dc20ca-countdown");
+      const paint = () => {
+        const ratio = Math.max(0, left) / seconds;
+        root.querySelector(".bar").style.transform = `scaleX(${ratio})`;
+        root.dataset.level = ratio > 0.6 ? "high" : ratio > 0.3 ? "mid" : "low";
+        root.querySelector(".label").textContent = t("ResolvesIn", { n: Math.max(0, left) });
+      };
+      requestAnimationFrame(paint);
+      timer = setInterval(() => { left -= 1; paint(); if (left <= 0) { clearInterval(timer); app.close(); } }, 1000);
+    }
+  }).catch(() => null).finally(() => { clearInterval(timer); awaiting(p, false); });
 
-  // Point the Reaction at the right token, then roll it with dc20rpg's own dialog (which spends the AP).
-  const aim = canvas.tokens?.get(p.aimAt);
+  const option = typeof choice === "string" && choice.startsWith("use") ? p.options[Number(choice.slice(3))] : null;
+  const item = option && actor.items.get(option.itemId);
+  if (!item) return { used: false };
+
+  // Point the Reaction at the right token, then roll it (straight away for attacks, like DAS).
+  const aim = canvas.tokens?.get(option.aimAt);
   if (aim) canvas.tokens.setTargets?.([aim.id]) ?? game.user.updateTokenTargets?.([aim.id]);
   canvas.tokens?.get(p.tokenId)?.control({ releaseOthers: true });
-  const toRoll = (choice.attack && actor.items.get(choice.attack)) || item;
   if (p.kind === "mpEffectCast" && p.duel) prefillSpellDuel(p.duel);
   // Only counts as used if its card was posted (closing the dialog or popup cancels it).
-  return { used: await rollAndWait(toRoll) };
+  return { used: await rollAndWait(item, option.quick && setting("reactionQuickRoll")) };
+}
+
+/** Tell every client a creature is deciding on a Reaction (the hourglass), or that it's done. */
+function awaiting(p, on) {
+  const data = { type: "awaiting", id: p.id, on, name: p.reactorName, what: t("Trigger.short." + p.kind) };
+  game.socket.emit(SOCKET, data);   // everyone else sees the hourglass; not the one deciding
+}
+
+const waits = new Map();
+function onAwaiting(data) {
+  if (data.on) waits.set(data.id, data); else waits.delete(data.id);
+  let box = document.getElementById("dc20ca-awaiting");
+  if (!waits.size) return box?.remove();
+  if (!box) {
+    box = Object.assign(document.createElement("div"), { id: "dc20ca-awaiting" });
+    document.body.append(box);
+  }
+  box.innerHTML = [...waits.values()].map(w => `<div class="wait"><i class="fa-solid fa-hourglass-half fa-spin"></i>
+    ${foundry.utils.escapeHTML(t("WaitingFor", { name: w.name }))}${game.user.isGM ? ` <span class="dim">(${foundry.utils.escapeHTML(w.what)})</span>` : ""}</div>`).join("");
 }
 
 /**
@@ -309,7 +372,7 @@ function prefillSpellDuel(duel) {
 }
 
 /** Opens dc20rpg's roll dialog; resolves true once that item's card is posted, false if it was closed. */
-function rollAndWait(item) {
+function rollAndWait(item, quickRoll = false) {
   return new Promise(resolve => {
     let done = false;
     const finish = (rolled = false) => {
@@ -325,6 +388,6 @@ function rollAndWait(item) {
     Hooks.on("closeRollDialog", onClose);
     Hooks.on("closeSimplePopup", onClose);
     setTimeout(finish, 180000);
-    item.roll();
+    item.roll({ quickRoll });
   });
 }

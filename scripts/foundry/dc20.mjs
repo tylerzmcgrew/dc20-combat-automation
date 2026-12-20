@@ -277,3 +277,21 @@ export const cannotSpendAP = actor => [...(actor?.statuses ?? [])].some(s => NO_
 
 /** Roll an item through DC20's own dialog (shift = quick roll). */
 export const rollItem = (item, quickRoll = false) => item.roll({ quickRoll });
+
+/** "2 Slashing" / "1d6 Healing": the item's damage and healing formulas, for tooltips. */
+export function damageTextOf(item) {
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
+  return Object.values(item?.system?.formulas ?? {}).filter(f => f?.formula)
+    .map(f => `${f.formula} ${cap(f.category === "healing" ? (f.type || "healing") : f.type)}`.trim()).join(" + ");
+}
+
+/** Hostile tokens as DC20 sees sides: opposite dispositions (neutral counts as neither). */
+export const hostileTo = (a, b) => a.document.disposition * b.document.disposition === -1;
+
+/** The attack a click on an enemy makes: best melee attack in reach, else the best ranged one. */
+export function basicAttackFor(actor, rangedOk = true) {
+  const melee = meleeAttackOptions(actor).map(o => actor.items.get(o.id)).filter(Boolean);
+  const ranged = (actor?.items ?? []).filter(i => ["weapon", "feature"].includes(i.type) && i.system?.actionType === "attack"
+    && rangeTypeOf(i) === "ranged" && (i.type !== "weapon" || i.system?.statuses?.equipped));
+  return { melee: melee[0] ?? null, ranged: rangedOk ? ranged[0] ?? null : null };
+}
