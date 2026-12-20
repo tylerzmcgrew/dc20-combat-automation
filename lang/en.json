@@ -2,7 +2,10 @@
   "DC20CA": {
     "Choice": {
       "auto": "Automatic",
-      "off": "Off (use the card's buttons)"
+      "off": "Off (use the card's buttons)",
+      "all": "Everyone",
+      "gm": "GM only",
+      "hide": "Nobody"
     },
     "Setting": {
       "autoApply": {
@@ -40,6 +43,26 @@
       "oneSustainOutOfCombat": {
         "name": "One Sustained effect outside combat",
         "hint": "Outside of Combat a creature can only Sustain 1 effect: starting a second ends the first."
+      },
+      "hitChance": {
+        "name": "Hit chance while targeting",
+        "hint": "Who sees the chance to hit next to the cursor while picking a target. The target's PD or AD number is only shown to the GM."
+      },
+      "actionBar": {
+        "name": "Action bar",
+        "hint": "Show the action bar at the bottom of the screen for the token you control (this computer only)."
+      },
+      "hideHotbar": {
+        "name": "Hide the macro bar under the action bar",
+        "hint": "Hide Foundry's macro bar while the action bar is showing (this computer only)."
+      },
+      "targetingMode": {
+        "name": "Click to target",
+        "hint": "An attack or spell used with no target picked waits for you to click its targets on the map. Esc or right-click cancels (this computer only)."
+      },
+      "releaseTargets": {
+        "name": "Release targets automatically",
+        "hint": "Clear your targets after your roll card is posted, and when the turn changes (this computer only)."
       }
     },
     "Summary": "<strong>{name}</strong> applied:",
@@ -60,6 +83,32 @@
     "SustainOneOutOfCombat": "Outside of Combat you can only Sustain 1 effect at a time.",
     "AttackWith": "Attack with",
     "MoveHeld": "{name}'s move waits for Opportunity Attacks.",
-    "SpellDuelHold": "Spell Duel against <strong>{name}</strong>: nothing was applied. Settle the duel, then use the card's buttons."
+    "SpellDuelHold": "Spell Duel against <strong>{name}</strong>: nothing was applied. Settle the duel, then use the card's buttons.",
+    "PickTargets": "pick {n} target(s) ({picked}/{n})",
+    "PickHint": "Click a token. Right-click or Esc cancels.",
+    "ToHit": "to hit",
+    "HeavyBrutal": "Heavy {heavy} · Brutal {brutal}",
+    "Band": {
+      "in": "In range",
+      "long": "Long range: Disadvantage",
+      "out": "Out of range: automatic miss"
+    },
+    "Spaces": "{n} Spaces",
+    "Charges": "Charges",
+    "NoCharges": "No charges left",
+    "NotEnough": "Not enough {res} ({have}/{need})",
+    "HP": "HP",
+    "AP": "AP",
+    "NoAP": "Can't spend AP right now",
+    "NoActions": "Nothing here.",
+    "Tab": {
+      "attacks": "Attacks",
+      "spells": "Spells",
+      "maneuvers": "Maneuvers",
+      "actions": "Actions",
+      "features": "Features",
+      "items": "Items",
+      "reactions": "Reactions"
+    }
   }
 }

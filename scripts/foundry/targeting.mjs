@@ -1,0 +1,158 @@
+/**
+ * Click-to-target mode. Using an action that needs targets, with none picked, waits for clicks on the map:
+ * a banner says what to pick, hovering a token shows the hit chance and a line to it (green in range,
+ * yellow long range, red out of range), Esc or right-click cancels. Once enough targets are picked,
+ * DC20's own roll dialog opens. Targets are released after the roll and when the turn changes.
+ */
+import { MODULE_ID, t } from "../constants.mjs";
+import { hitChance, rangeBand, targetsNeeded, spacesBetween } from "../rules/index.mjs";
+import { setting } from "./settings.mjs";
+import * as dc20 from "./dc20.mjs";
+
+let mode = null;   // {token, item, data, need, picked:Set<string>, quick, hover, banner, badge, line}
+
+const box = tk => ({ x: tk.document.x / canvas.grid.size, y: tk.document.y / canvas.grid.size, w: tk.document.width, h: tk.document.height });
+
+export const isTargeting = () => !!mode;
+
+/** Use an item from the bar: target first when it needs targets and none are picked. */
+export async function useItem(token, item, event = {}) {
+  const data = dc20.barItemOf(item);
+  const need = targetsNeeded(data);
+  const quick = !!event.shiftKey;
+  cancel();
+  if (!need || !setting("targetingMode") || game.user.targets.size >= need || !canvas.ready || !token) {
+    return dc20.rollItem(item, quick);
+  }
+  start(token, item, data, need, quick);
+}
+
+/** What hovering `target` would mean: range band and, for attacks, hit odds. */
+export function preview(token, item, target, data = dc20.barItemOf(item)) {
+  const distance = spacesBetween(box(token), box(target));
+  const band = rangeBand({ distance, rangeType: data.rangeType, ...data.ranges });
+  const out = { distance, band };
+  if (data.defense && target.actor) {
+    const defense = dc20.defenseValue(target.actor, data.defense);
+    out.defense = defense;
+    out.odds = hitChance({ bonus: data.bonus, defense, dis: band === "long" && dc20.longRangeHurts(item) ? 1 : 0, autoFail: band === "out" });
+  }
+  return out;
+}
+
+function start(token, item, data, need, quick) {
+  canvas.tokens.setTargets?.([]) ?? game.user.targets.forEach(tk => tk.setTarget(false, { releaseOthers: false }));
+  const banner = document.createElement("div");
+  banner.className = "dc20ca-banner";
+  const badge = document.createElement("div");
+  badge.className = "dc20ca-badge";
+  badge.hidden = true;
+  document.body.append(banner, badge);
+  const line = new PIXI.Graphics();
+  (canvas.controls ?? canvas.stage).addChild(line);
+  mode = { token, item, data, need, picked: new Set(), quick, hover: null, banner, badge, line };
+  document.body.classList.add("dc20ca-targeting");
+  document.addEventListener("pointermove", onMove, true);
+  document.addEventListener("pointerdown", onDown, true);
+  document.addEventListener("contextmenu", onContext, true);
+  document.addEventListener("keydown", onKey, true);
+  updateBanner();
+}
+
+export function cancel() {
+  if (!mode) return;
+  document.removeEventListener("pointermove", onMove, true);
+  document.removeEventListener("pointerdown", onDown, true);
+  document.removeEventListener("contextmenu", onContext, true);
+  document.removeEventListener("keydown", onKey, true);
+  mode.banner.remove();
+  mode.badge.remove();
+  mode.line.destroy();
+  document.body.classList.remove("dc20ca-targeting");
+  mode = null;
+}
+
+function updateBanner() {
+  mode.banner.innerHTML = `<img src="${mode.data.img}" alt=""> <strong>${foundry.utils.escapeHTML(mode.data.name)}</strong>: `
+    + t("PickTargets", { n: mode.need, picked: mode.picked.size }) + ` <span class="hint">${t("PickHint")}</span>`;
+}
+
+const onBoard = ev => ev.target?.id === "board" || ev.target?.closest?.("#board");
+
+function tokenAt(ev) {
+  const pt = canvas.canvasCoordinatesFromClient({ x: ev.clientX, y: ev.clientY });
+  const hits = canvas.tokens.placeables.filter(tk => tk.visible && tk.actor && tk.bounds.contains(pt.x, pt.y));
+  return hits.at(-1) ?? null;
+}
+
+function onMove(ev) {
+  if (!mode) return;
+  const target = onBoard(ev) ? tokenAt(ev) : null;
+  mode.hover = target;
+  mode.line.clear();
+  if (!target || target.id === mode.token.id) { mode.badge.hidden = true; return; }
+  const p = preview(mode.token, mode.item, target, mode.data);
+  const color = { in: 0x3fb950, long: 0xd29922, out: 0xf85149 }[p.band];
+  mode.line.lineStyle(4, color, 0.9).moveTo(mode.token.center.x, mode.token.center.y).lineTo(target.center.x, target.center.y);
+  mode.badge.innerHTML = badgeHTML(p, target);
+  mode.badge.className = `dc20ca-badge ${p.band}`;
+  mode.badge.style.left = `${ev.clientX + 18}px`;
+  mode.badge.style.top = `${ev.clientY + 18}px`;
+  mode.badge.hidden = false;
+}
+
+function badgeHTML(p, target) {
+  const pct = x => `${Math.round(x * 100)}%`;
+  const rows = [`<strong>${foundry.utils.escapeHTML(target.name)}</strong>`];
+  const show = setting("hitChance");
+  if (p.odds && (show === "all" || (show === "gm" && game.user.isGM))) {
+    rows.push(`<span class="big">${pct(p.odds.hit)}</span> ${t("ToHit")}`
+      + (game.user.isGM ? ` <span class="dim">(${mode.data.defense === "area" ? "AD" : "PD"} ${p.defense})</span>` : ""));
+    if (p.odds.hit > 0) rows.push(`<span class="dim">${t("HeavyBrutal", { heavy: pct(p.odds.heavy), brutal: pct(p.odds.brutal) })}</span>`);
+  }
+  rows.push(`${t(`Band.${p.band}`)} <span class="dim">· ${t("Spaces", { n: p.distance })}</span>`);
+  return rows.join("<br>");
+}
+
+function onDown(ev) {
+  if (!mode || !onBoard(ev)) return;
+  ev.stopPropagation();
+  ev.preventDefault();
+  if (ev.button === 2) return cancel();
+  if (ev.button !== 0) return;
+  const target = tokenAt(ev);
+  if (!target) return;
+  const on = !mode.picked.has(target.id);
+  target.setTarget(on, { releaseOthers: false });
+  on ? mode.picked.add(target.id) : mode.picked.delete(target.id);
+  if (mode.picked.size >= mode.need) {
+    const { item, quick } = mode;
+    cancel();
+    dc20.rollItem(item, quick);
+  } else updateBanner();
+}
+
+function onContext(ev) {
+  if (mode && onBoard(ev)) { ev.preventDefault(); ev.stopPropagation(); }
+}
+
+function onKey(ev) {
+  if (mode && ev.key === "Escape") { ev.stopPropagation(); ev.preventDefault(); cancel(); }
+}
+
+function releaseTargets() {
+  if (!game.user.targets.size) return;
+  canvas.tokens.setTargets?.([]) ?? game.user.targets.forEach(tk => tk.setTarget(false, { releaseOthers: false }));
+}
+
+export function initTargeting() {
+  Hooks.on("createChatMessage", message => {
+    if (!setting("releaseTargets") || message.author?.id !== game.user.id) return;
+    if (message.system?.messageType !== "roll") return;
+    setTimeout(releaseTargets, 500);
+  });
+  Hooks.on("updateCombat", (combat, changes) => {
+    if (setting("releaseTargets") && ("turn" in changes || "round" in changes)) releaseTargets();
+  });
+  Hooks.on("canvasTearDown", cancel);
+}

@@ -16,6 +16,13 @@ export function registerSettings() {
   world("reactionPrompts", Boolean, true);
   world("reactionTimeout", Number, 30, { range: { min: 0, max: 120, step: 5 } });
   world("oneSustainOutOfCombat", Boolean, true);
+  world("hitChance", String, "all", { choices: { all: "DC20CA.Choice.all", gm: "DC20CA.Choice.gm", off: "DC20CA.Choice.hide" } });
+  const client = (key, def, extra = {}) => world(key, Boolean, def, { scope: "client", ...extra });
+  const refresh = () => game.modules.get(MODULE_ID).api?.refreshHud?.();
+  client("actionBar", true, { onChange: refresh });
+  client("hideHotbar", true, { onChange: refresh });
+  client("targetingMode", true);
+  client("releaseTargets", true);
 }
 
 export const setting = key => game.settings.get(MODULE_ID, key);

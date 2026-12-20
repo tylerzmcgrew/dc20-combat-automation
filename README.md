@@ -19,6 +19,8 @@ A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that takes the clic
   - **Other Reactions:** results from the triggering card wait until everyone has answered. If a Reaction was used (Parry, say), the card is worked out again first, so the higher Defense counts.
   - A Reaction counts as used only when its roll card is posted. Closing the roll dialog counts as Skip.
   A creature only gets a prompt if it can see the trigger, isn't Incapacitated and has the AP (or Reaction Points, for Epic and Legendary monsters).
+- **Action bar.** A bar at the bottom of the screen for the token you control: portrait, HP, AP pips, MP / SP / Grit, and tabs for Attacks, Spells, Maneuvers, Actions, Features, Items and Reactions. Actions you can't pay for are greyed out, and hovering one says why. Click to use, Shift-click to quick-roll, right-click to open the item. It replaces Foundry's macro bar while it shows (can be switched off per computer).
+- **Click to target.** Use an attack or spell with no target picked and the cursor waits for you to click targets on the map. A banner says how many to pick; hovering a token shows your chance to hit its PD or AD (and Heavy / Brutal odds) and a line to it: green in range, yellow at long range (Disadvantage), red out of range. Esc or right-click cancels. When enough targets are picked, DC20's roll dialog opens. Your targets are released after your roll card is posted and when the turn changes.
 - **Sustain.** Outside of Combat a creature can only Sustain 1 effect: starting a second ends the first. (DC20 already charges 1 AP per turn and ends Sustained effects on Dazed.)
 
 Every part can be switched off in **Configure Settings → DC20 Combat Automation**.

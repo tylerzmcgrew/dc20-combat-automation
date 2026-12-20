@@ -2,7 +2,7 @@
  * Everything that knows how dc20rpg 0.10.7.1 stores its data lives here, so a system update
  * (0.11) only needs this file changed. The rules layer never sees dc20rpg objects.
  */
-import { damageCategory } from "../rules/index.mjs";
+import { damageCategory, NO_AP_CONDITIONS } from "../rules/index.mjs";
 
 const DC20 = () => window.DC20 ?? {};
 
@@ -200,3 +200,80 @@ export function sustainedOf(actor) {
 export async function dropSustain(actor, key, reason) {
   if (typeof actor?.dropSustain === "function") await actor.dropSustain(key, reason);
 }
+
+// ------------------------------------------------------------------ action bar and targeting
+
+const RES_KEYS = ["ap", "stamina", "mana", "grit", "health"];
+
+/** Current and max of the basic resources: {ap: {value, max}, ...}. */
+export function resourcesOf(actor) {
+  const r = actor?.system?.resources ?? {};
+  return Object.fromEntries(RES_KEYS.map(k => [k, { value: Number(r[k]?.value) || 0, max: Number(r[k]?.max) || 0 }]));
+}
+
+/** "melee" | "ranged" | "area" for an item, the way DC20's range check sees it. */
+export function rangeTypeOf(item) {
+  const s = item.system;
+  if (Object.keys(s.areas ?? {}).length) return "area";
+  if (s.actionType === "attack") return s.attack?.rangeType || "melee";
+  return s.range?.normal != null ? "ranged" : "melee";
+}
+
+/** Martial or spell, for global range bonuses. */
+function checkTypeOf(item) {
+  const s = item.system;
+  if (s.actionType === "attack") return s.attack?.checkType;
+  if (s.check?.checkKey === "mar") return "martial";
+  if (s.check?.checkKey === "spe") return "spell";
+  return null;
+}
+
+/** Ranges in Spaces with Reach and global bonuses, like DC20's own range check. */
+export function rangesOf(item) {
+  const s = item.system, actor = item.actor, ct = checkTypeOf(item);
+  const gm = key => (ct && Number(actor?.system?.globalModifier?.[ct]?.range?.[key])) || 0;
+  const reach = s.properties?.reach?.active ? Number(s.properties.reach.value) || 0 : 0;
+  let normal = s.range?.normal ?? null, max = s.range?.max ?? null;
+  if (rangeTypeOf(item) === "ranged" && s.inventory) {
+    if (normal == null) normal = 0;
+    if (max == null) max = 2 * Math.max(1, actor?.system?.attributes?.mig?.current ?? 1);
+  }
+  return {
+    melee: (s.range?.melee || 1) + reach + gm("melee"),
+    normal: normal == null ? null : normal + gm("normal"),
+    max: max == null ? null : max + gm("max")
+  };
+}
+
+/** Does long range give this actor Disadvantage with this item? */
+export function longRangeHurts(item) {
+  const ct = checkTypeOf(item);
+  return !(ct && item.actor?.system?.globalModifier?.[ct]?.ignore?.longRange);
+}
+
+/** Everything the bar and targeting need to know about an item, as plain data. */
+export function barItemOf(item) {
+  const s = item.system;
+  const res = s.costs?.resources ?? {};
+  const costs = Object.fromEntries(RES_KEYS.map(k => [k, Number(res[k]) || 0]));
+  const charges = s.costs?.charges?.max != null ? { current: s.costs.charges.current, max: s.costs.charges.max } : null;
+  const hasCost = Object.values(costs).some(v => v > 0) || !!charges;
+  return {
+    id: item.id, name: item.name, img: item.img, type: item.type,
+    actionType: s.actionType || "", isReaction: !!s.isReaction, hasCost, costs, charges,
+    equipped: item.type === "weapon" ? (s.statuses?.equipped || s.unarmedStrike || s.naturalWeapon || s.itemKey === "unarmedStrike") : null,
+    rangeType: rangeTypeOf(item), ranges: rangesOf(item),
+    areaCount: Object.keys(s.areas ?? {}).length, targetType: s.target?.type || "", targetCount: s.target?.count ?? null,
+    bonus: Number(s.rollConfig?.rollModifier) || 0,
+    defense: s.actionType === "attack" ? (s.attack?.targetDefence === "area" ? "area" : "precision") : null
+  };
+}
+
+/** A target's PD or AD. */
+export const defenseValue = (actor, key) => Number(actor?.system?.defences?.[key]?.value) || 0;
+
+/** Can't spend AP (Incapacitated and the like). */
+export const cannotSpendAP = actor => [...(actor?.statuses ?? [])].some(s => NO_AP_CONDITIONS.includes(s));
+
+/** Roll an item through DC20's own dialog (shift = quick roll). */
+export const rollItem = (item, quickRoll = false) => item.roll({ quickRoll });
