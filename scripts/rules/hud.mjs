@@ -1,0 +1,89 @@
+/**
+ * Rules behind the action bar and targeting mode (no Foundry): hit chances, range bands,
+ * what an action costs and whether it can be paid, and which bar tab an item belongs in.
+ */
+
+/** Chance of each face (1..20) on the kept d20, with net Advantage (+n) or Disadvantage (-n): roll 1+|n| dice. */
+export function d20Faces(net = 0) {
+  const n = 1 + Math.abs(net);
+  const faces = [];
+  for (let f = 1; f <= 20; f++) {
+    if (net >= 0) faces.push((f / 20) ** n - ((f - 1) / 20) ** n);              // highest of n
+    else faces.push(((21 - f) / 20) ** n - ((20 - f) / 20) ** n);               // lowest of n
+  }
+  return faces;
+}
+
+/**
+ * Odds of an Attack Check against a Defense. A natural 1 misses, a natural 20 hits (Critical).
+ * @returns {{hit:number, heavy:number, brutal:number, crit:number}} probabilities 0..1 (heavy includes brutal)
+ */
+export function hitChance({ bonus = 0, defense = 10, adv = 0, dis = 0, autoFail = false }) {
+  const out = { hit: 0, heavy: 0, brutal: 0, crit: 0 };
+  if (autoFail) return out;
+  d20Faces(adv - dis).forEach((p, i) => {
+    const face = i + 1;
+    if (face === 1) return;
+    const over = face + bonus - defense;
+    if (face === 20) out.crit += p;
+    if (face === 20 || over >= 0) out.hit += p;
+    if (over >= 5) out.heavy += p;
+    if (over >= 10) out.brutal += p;
+  });
+  return out;
+}
+
+/**
+ * Where a target sits for an action: "in", "long" (Disadvantage) or "out" (automatic fail).
+ * Melee uses the melee range (with Reach); ranged uses normal / max (no max: past normal is out).
+ */
+export function rangeBand({ distance, rangeType = "melee", melee = 1, normal = null, max = null }) {
+  if (rangeType === "area" || rangeType === "self") return "in";
+  if (rangeType === "melee") return distance <= Math.max(1, melee ?? 1) ? "in" : "out";
+  if (normal == null && max == null) return "in";
+  if (normal != null && distance <= normal) return "in";
+  if (max != null && distance <= max) return "long";
+  return "out";
+}
+
+const RESOURCE_KEYS = ["ap", "stamina", "mana", "grit", "health"];
+
+/**
+ * Can the actor pay for the action? costs = {ap, stamina, mana, grit, health} (null = free),
+ * resources = same keys with current values; charges = {current, max} or null.
+ * @returns {{ok:boolean, missing:{key:string, need:number, have:number}[]}}
+ */
+export function affordability(costs = {}, resources = {}, charges = null, { noAP = false } = {}) {
+  const missing = [];
+  for (const key of RESOURCE_KEYS) {
+    const need = Number(costs[key]) || 0;
+    if (need <= 0) continue;
+    const have = key === "ap" && noAP ? 0 : Number(resources[key]) || 0;
+    if (have < need) missing.push({ key, need, have });
+  }
+  if (charges && charges.max != null && (Number(charges.current) || 0) <= 0) missing.push({ key: "charges", need: 1, have: 0 });
+  return { ok: !missing.length, missing };
+}
+
+/** How many targets to click before rolling: areas place a template (0), self needs none, else target.count or 1. */
+export function targetsNeeded({ actionType = "", rangeType = "melee", areaCount = 0, targetType = "", targetCount = null }) {
+  if (areaCount > 0 || rangeType === "area" || targetType === "self") return 0;
+  if (targetCount != null && targetCount > 0) return targetCount;
+  return ["attack", "check"].includes(actionType) ? 1 : 0;
+}
+
+/**
+ * Bar tab for an item, or null when it doesn't belong on the bar (passive features, styles, gear).
+ * item = {type, actionType, isReaction, hasCost, equipped}
+ */
+export function hudTab({ type, actionType = "", isReaction = false, hasCost = false, equipped = null }) {
+  if (isReaction) return "reactions";
+  if (!actionType && !hasCost) return null;
+  if (type === "spell") return "spells";
+  if (type === "maneuver") return "maneuvers";
+  if (type === "basicAction") return "actions";
+  if (type === "weapon") return equipped === false ? null : "attacks";
+  if (type === "consumable") return "items";
+  if (type === "feature") return actionType === "attack" ? "attacks" : "features";
+  return actionType ? "items" : null;
+}
