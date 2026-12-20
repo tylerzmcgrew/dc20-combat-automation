@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 (2026-12-20)
 - Your turn: your token is selected and the view centres on it (GM: NPC turns by default; settings "Jump to my token on my turn" and "GM: jump to the token whose turn it is").
 - Creature Health for players on the turn order strip shown as DC20's state (Hurt, Bloodied, Well-Bloodied, Down) by default; GM setting for exact numbers or nothing.
 - Right-click a portrait (bar, party, strip) to damage or heal, using DC20's own damage and healing.
