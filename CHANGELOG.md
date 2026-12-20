@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-20)
 - Basic actions block beside the action bar, on every tab: Dodge, Disengage, Hide, Help, Grapple, Shove, Disarm, Object (Alt-click for Full Dodge / Full Disengage). Setting "Basic actions on the bar" (per computer).
 - Hide and Search no longer ask you to pick a target first.
 - The HUD also shrinks (down to 45%) when the bar wouldn't fit in the space Foundry leaves it, e.g. on small windows.
