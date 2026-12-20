@@ -59,6 +59,7 @@
     },
     "SustainOneOutOfCombat": "Outside of Combat you can only Sustain 1 effect at a time.",
     "AttackWith": "Attack with",
-    "MoveHeld": "{name}'s move waits for Opportunity Attacks."
+    "MoveHeld": "{name}'s move waits for Opportunity Attacks.",
+    "SpellDuelHold": "Spell Duel against <strong>{name}</strong>: nothing was applied. Settle the duel, then use the card's buttons."
   }
 }

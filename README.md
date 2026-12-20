@@ -13,6 +13,11 @@ A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that takes the clic
   - Opportunity Attack (an enemy leaves your Melee Range, counting weapon Reach)
   - Spell Duel (a spell is cast with you within 5 Spaces of the caster or a target; you need as much AP as the spell costs)
   - Parry and Brace (an ally in range is attacked against PD / AD), Side Step, Protect, Endure, Absorb Elements, and any Reaction whose Trigger reads like those.
+  How the timing works:
+  - **Opportunity Attack:** the move waits while prompts are open, so the attack happens before the enemy leaves Reach. The prompt lets you pick which melee attack to use.
+  - **Spell Duel:** DC20's Spell Duel box opens filled in with the caster's Check, Mana and AP. If a duel is fought, the spell's results are not applied; the GM gets a note to settle it.
+  - **Other Reactions:** results from the triggering card wait until everyone has answered. If a Reaction was used (Parry, say), the card is worked out again first, so the higher Defense counts.
+  - A Reaction counts as used only when its roll card is posted. Closing the roll dialog counts as Skip.
   A creature only gets a prompt if it can see the trigger, isn't Incapacitated and has the AP (or Reaction Points, for Epic and Legendary monsters).
 - **Sustain.** Outside of Combat a creature can only Sustain 1 effect: starting a second ends the first. (DC20 already charges 1 AP per turn and ends Sustained effects on Dazed.)
 

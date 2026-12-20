@@ -7,9 +7,11 @@ import { MODULE_ID, log, t } from "../constants.mjs";
 import { planResolution, summarizeSteps } from "../rules/index.mjs";
 import { setting, resolveSettings } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
-import { reactToDamage } from "./reactions.mjs";
+import { reactToDamage, reactionGateFor } from "./reactions.mjs";
 
 const running = new Map();   // message id -> promise, so one card is handled one step at a time
+const gatesPassed = new Set();
+const gateDone = id => gatesPassed.add(id);
 let readyAt = Date.now();
 
 export function initAutoApply() {
@@ -32,7 +34,27 @@ function queue(message) {
 }
 
 async function resolveCard(message) {
-  const flags = message.flags?.[MODULE_ID] ?? {};
+  let flags = message.flags?.[MODULE_ID] ?? {};
+  if (flags.spellDuel) return;
+  // Wait for the Reaction prompts this card started (Spell Duel, Parry, Protect...).
+  const gate = gatesPassed.has(message.id) ? null : reactionGateFor(message.id);
+  if (gate) {
+    const r = await gate;
+    gateDone(message.id);
+    if (r.duel) {   // Someone duels the spell: the GM settles it and uses the card's buttons.
+      await message.setFlag(MODULE_ID, "spellDuel", true);
+      ChatMessage.create({ content: `<p class="dc20ca-summary"><i class="fa-solid fa-hand-sparkles"></i> ${t("SpellDuelHold", { name: message.system.name ?? "" })}</p>`,
+        whisper: ChatMessage.getWhisperRecipients("GM"), speaker: { alias: "DC20 Combat Automation" } });
+      return;
+    }
+    if (r.used) {   // A Reaction may have changed a Defense or damage: let the card work it out again.
+      await new Promise(res => setTimeout(res, 1500));
+      ui.chat.updateMessage(message);
+      return;       // the re-render runs this again, with fresh numbers and no gate
+    }
+  }
+  message = game.messages.get(message.id) ?? message;
+  flags = message.flags?.[MODULE_ID] ?? {};
   const done = new Set(flags.done ?? []);
   const card = dc20.cardModel(message);
   const { steps, waiting } = planResolution(card, resolveSettings(), done);

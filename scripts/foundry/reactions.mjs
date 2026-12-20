@@ -14,6 +14,13 @@ import * as dc20 from "./dc20.mjs";
 
 const seenCards = new Set();
 const waiting = new Map();   // request / prompt id -> resolve
+const gates = new Map();     // message id -> Promise<{duel:boolean, used:boolean}>
+
+/**
+ * Auto-apply waits on this before applying a card: it resolves once every Reaction prompt the card
+ * started (Spell Duel, Parry, Protect...) is answered. duel: a Spell Duel was used; used: any was.
+ */
+export const reactionGateFor = messageId => gates.get(messageId) ?? null;
 
 export function initReactions() {
   game.socket.on(SOCKET, onSocket);
@@ -103,20 +110,28 @@ function reactToCard(message) {
   const targets = (message.system.targeted ?? []).map(id => canvas.tokens.get(id)).filter(Boolean);
   const item = source.actor?.items?.get(message.system.itemId);
   const ctx = { itemName: message.system.name, sourceName: source.name };
+  const waits = [];   // [kind, Promise<results[]>]
+  const ask = (event) => { if (findReactions(event, candidates(ctx)).length) waits.push([event.kind, runAndWait(event, ctx)]); };
 
-  // A spell (MP Effect) being cast: Spell Duel.
+  // A spell (MP Effect) being cast: Spell Duel. dc20rpg's duel popup asks for these numbers.
   if (item && dc20.isMpEffect(item)) {
-    run({ kind: "mpEffectCast", id: `${message.id}:cast`, sourceId: source.id, subjectIds: targets.map(x => x.id),
-      apCost: Math.max(1, dc20.apCostOf(item)) }, ctx);
+    ctx.duel = { check: message.winningRoll?.total ?? message.system.coreRoll?.total ?? "",
+      mana: Number(item.system?.costs?.resources?.mana) || 0, ap: Math.max(1, dc20.apCostOf(item)) };
+    ask({ kind: "mpEffectCast", id: `${message.id}:cast`, sourceId: source.id, subjectIds: targets.map(x => x.id), apCost: ctx.duel.ap });
   }
-  if (!dc20.isTargetedRollCard(message) || dc20.actionTypeOf(message) !== "attack") return;
+  if (dc20.isTargetedRollCard(message) && dc20.actionTypeOf(message) === "attack") {
+    const defense = dc20.defenseOf(message);
+    ask({ kind: "targetedByAttack", id: `${message.id}:targeted`, sourceId: source.id, subjectIds: targets.map(x => x.id), defense });
+    const hitIds = Object.values(message.targets).filter(x => x.attackOutcome?.type === "success")
+      .map(x => targets.find(tk => tk.actor === x.actor)?.id).filter(Boolean);
+    if (hitIds.length) ask({ kind: "hitByAttack", id: `${message.id}:hit`, sourceId: source.id, subjectIds: hitIds, defense });
+  }
+  if (!waits.length) return;
 
-  const defense = dc20.defenseOf(message);
-  run({ kind: "targetedByAttack", id: `${message.id}:targeted`, sourceId: source.id, subjectIds: targets.map(x => x.id), defense }, ctx);
-
-  const hitIds = Object.values(message.targets).filter(x => x.attackOutcome?.type === "success")
-    .map(x => targets.find(tk => tk.actor === x.actor)?.id).filter(Boolean);
-  if (hitIds.length) run({ kind: "hitByAttack", id: `${message.id}:hit`, sourceId: source.id, subjectIds: hitIds, defense }, ctx);
+  // The card's results wait for the answers (see auto-apply).
+  gates.set(message.id, Promise.all(waits.map(([kind, p]) => p.then(results => ({ kind, used: results.some(r => r?.used) }))))
+    .then(all => ({ duel: all.some(a => a.kind === "mpEffectCast" && a.used), used: all.some(a => a.used) })));
+  setTimeout(() => gates.delete(message.id), 600000);
 }
 
 /** Called by auto-apply after it applies damage. */
@@ -203,7 +218,7 @@ function promptsFor(event, ctx) {
         id: foundry.utils.randomID(), actorUuid: reactor.actor.uuid, tokenId: reactor.id, itemId: f.itemId,
         reactorName: reactor.name, aimAt, pay: f.pay, kind: event.kind,
         sourceName: ctx.sourceName ?? "", subjectName: f.subjectId ? canvas.tokens.get(f.subjectId)?.name ?? "" : "",
-        actionName: ctx.itemName ?? "", timeout: setting("reactionTimeout")
+        actionName: ctx.itemName ?? "", timeout: setting("reactionTimeout"), duel: ctx.duel ?? null
       }
     };
   }).filter(Boolean);
@@ -219,7 +234,7 @@ function run(event, ctx) {
 
 /** Send prompts and wait until every one is answered and any Reaction used has been rolled. */
 async function runAndWait(event, ctx) {
-  await Promise.all(promptsFor(event, ctx).map(({ userId, prompt }) => {
+  return Promise.all(promptsFor(event, ctx).map(({ userId, prompt }) => {
     if (userId === game.user.id) return showPrompt(prompt);
     game.socket.emit(SOCKET, { type: "reactionPrompt", userId, prompt });
     return waitFor(prompt.id, promptWait(), { used: false, timedOut: true });
@@ -273,19 +288,42 @@ async function showPrompt(p) {
   if (aim) canvas.tokens.setTargets?.([aim.id]) ?? game.user.updateTokenTargets?.([aim.id]);
   canvas.tokens?.get(p.tokenId)?.control({ releaseOthers: true });
   const toRoll = (choice.attack && actor.items.get(choice.attack)) || item;
-  await rollAndWait(toRoll);
-  return { used: true };
+  if (p.kind === "mpEffectCast" && p.duel) prefillSpellDuel(p.duel);
+  // Only counts as used if its card was posted (closing the dialog or popup cancels it).
+  return { used: await rollAndWait(toRoll) };
 }
 
-/** Opens dc20rpg's roll dialog and resolves once that item's card is posted or the dialog closes. */
+/**
+ * dc20rpg's Spell Duel asks for 4 numbers in a popup: the caster's Spell Check, the caster's mana,
+ * your mana and the AP cost. Fill in what the card already says and leave "your mana" to the player.
+ */
+function prefillSpellDuel(duel) {
+  const id = Hooks.once("renderSimplePopup", (app, element) => {
+    const root = element instanceof HTMLElement ? element : app.element;
+    const inputs = [...(root?.querySelectorAll("input[type=text], input:not([type])") ?? [])];
+    if (inputs.length !== 4) return;
+    [duel.check, duel.mana, null, duel.ap].forEach((v, i) => { if (v != null && v !== "") inputs[i].value = String(v); });
+    inputs[2].focus();
+  });
+  setTimeout(() => Hooks.off("renderSimplePopup", id), 30000);
+}
+
+/** Opens dc20rpg's roll dialog; resolves true once that item's card is posted, false if it was closed. */
 function rollAndWait(item) {
   return new Promise(resolve => {
     let done = false;
-    const finish = () => { if (done) return; done = true; Hooks.off("createChatMessage", onCard); Hooks.off("closeRollDialog", onClose); resolve(); };
-    const onCard = m => { if (m.system?.itemId === item.id) finish(); };
-    const onClose = () => setTimeout(finish, 1500);
+    const finish = (rolled = false) => {
+      if (done) return; done = true;
+      Hooks.off("createChatMessage", onCard); Hooks.off("closeRollDialog", onClose); Hooks.off("closeSimplePopup", onClose);
+      resolve(rolled);
+    };
+    const onCard = m => { if (m.system?.itemId === item.id) finish(true); };
+    // Closed without rolling (or a popup closed and no roll dialog followed it).
+    const rollDialogOpen = () => [...foundry.applications.instances.values()].some(a => a.constructor.name === "RollDialog");
+    const onClose = () => setTimeout(() => { if (!rollDialogOpen()) finish(); }, 1500);
     Hooks.on("createChatMessage", onCard);
     Hooks.on("closeRollDialog", onClose);
+    Hooks.on("closeSimplePopup", onClose);
     setTimeout(finish, 180000);
     item.roll();
   });
