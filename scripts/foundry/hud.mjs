@@ -11,9 +11,13 @@ import { setting } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
 import { useItem, isTargeting } from "./targeting.mjs";
 import { isActive, TOKEN_IMPROVEMENTS } from "./compat.mjs";
+import { applyScale } from "./ui-scale.mjs";
 
 const TABS = ["attacks", "spells", "maneuvers", "actions", "features", "items", "reactions"];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+// The basic actions row: DC20's own basic action items, always on the bar whatever the tab.
+const BASIC = ["dodge", "disengage", "hide", "help", "grapple", "shove", "disarm", "object"];
+const FULL = { dodge: "fullDodge", disengage: "fullDisengage" };   // Alt-click
 const lastTab = new Map();   // actor id -> tab
 let el = null;
 let token = null;
@@ -61,7 +65,7 @@ function rangeText(d) {
   return d.ranges.max != null ? t("Range.ranged2", { n: d.ranges.normal, m: d.ranges.max }) : t("Range.ranged", { n: d.ranges.normal });
 }
 
-function tooltip(d, reasons) {
+function tooltip(d, reasons, extra = "") {
   const lines = [`<strong>${esc(d.name)}</strong>`];
   const head = [t(`Type.${d.type}`), costLabel(d.costs), rangeText(d)].filter(Boolean).join(" · ");
   if (head) lines.push(head);
@@ -71,6 +75,7 @@ function tooltip(d, reasons) {
   const what = dc20.summaryOf(d.item);
   if (what) lines.push(`<span class="dc20ca-what">${esc(what)}</span>`);
   for (const r of reasons) lines.push(`<span class="dc20ca-no">${esc(r)}</span>`);
+  if (extra) lines.push(`<em class="dc20ca-hint">${esc(extra)}</em>`);
   lines.push(`<em class="dc20ca-hint">${t("BarHint")}</em>`);
   return lines.join("<br>");
 }
@@ -115,6 +120,19 @@ function render() {
       <img src="${esc(d.img)}" alt="">${d.costs.ap ? `<span class="ap">${d.costs.ap}</span>` : ""}
       ${i < 10 ? `<span class="key">${KEYS[i]}</span>` : ""}</button>`;
   }).join("");
+  const byKey = key => actor.items.find(i => i.type === "basicAction" && i.system?.itemKey === key);
+  const basics = setting("basicActionsRow") ? BASIC.map(key => {
+    const item = byKey(key);
+    if (!item) return "";
+    const d = { ...dc20.barItemOf(item), item };
+    const pay = affordability(d.costs, values, d.charges, { noAP });
+    const reasons = reasonsFor(d, pay, turn, "actions");
+    const full = FULL[key] && byKey(FULL[key]);
+    const extra = full ? t("AltFull", { name: full.name, ap: dc20.apCostOf(full) }) : "";
+    return `<button type="button" class="cell basic ${reasons.length ? "unavailable" : ""}" data-item-id="${d.id}" data-basic="1"
+      ${full ? `data-full-id="${full.id}"` : ""} data-tooltip="${esc(tooltip(d, reasons, extra))}" data-tooltip-direction="UP" data-tooltip-class="dc20ca-tip">
+      <img src="${esc(d.img)}" alt="">${d.costs.ap ? `<span class="ap">${d.costs.ap}</span>` : ""}</button>`;
+  }).join("") : "";
   const filler = Array.from({ length: Math.max(0, 20 - list.length) }, () => `<span class="cell empty"></span>`).join("");
 
   const combat = game.combat?.started ? game.combat : null;
@@ -136,19 +154,20 @@ function render() {
         <span class="aps ${noAP ? "blocked" : ""}" data-tooltip="${t("AP")} ${res.ap.value}/${res.ap.max}${noAP ? ` · ${t("NoAP")}` : ""}">${pips(res.ap.value, res.ap.max)}</span>
         ${chips}
       </div>
-      <div class="grid">${cells}${filler}</div>
+      <div class="row"><div class="grid">${cells}${filler}</div>${basics ? `<div class="basics" aria-label="${t("BasicActions")}">${basics}</div>` : ""}</div>
       <nav class="tabs">${available.map(k => `<a data-tab="${k}" class="${k === tab ? "active" : ""}">${t(`Tab.${k}`)}</a>`).join("")}</nav>
     </div>
     ${turnBtn}`;
+  applyScale();   // the bar's width changes with what it shows
 }
 
 const rerender = foundry.utils.debounce(render, 50);
 
-function use(itemId, ev) {
+function use(itemId, ev, basic = false) {
   if (!token) return;
   const item = token.actor.items.get(itemId);
   if (!item) return;
-  const tab = lastTab.get(token.actor.id);
+  const tab = basic ? "actions" : lastTab.get(token.actor.id);
   if (isTokensTurn(token) === false && tab !== "reactions" && !game.user.isGM) {
     return ui.notifications.warn(t("NotYourTurn"));
   }
@@ -160,7 +179,10 @@ function onClick(ev) {
   if (tabEl && token) { lastTab.set(token.actor.id, tabEl.dataset.tab); return render(); }
   if (ev.target.closest("[data-action=endTurn]")) return game.combat?.nextTurn();
   const cell = ev.target.closest("[data-item-id]");
-  if (cell) use(cell.dataset.itemId, ev);
+  if (!cell) return;
+  // Alt-click on Dodge / Disengage takes the Full version.
+  const id = ev.altKey && cell.dataset.fullId ? cell.dataset.fullId : cell.dataset.itemId;
+  use(id, ev, !!cell.dataset.basic);
 }
 
 function onContext(ev) {

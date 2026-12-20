@@ -99,6 +99,10 @@
       "hudSize": {
         "name": "HUD size (%)",
         "hint": "Size of the action bar, initiative strip and party portraits. They already grow and shrink with the window, like DAS (full size at 1920×1080); this scales them further. This computer only."
+      },
+      "basicActionsRow": {
+        "name": "Basic actions on the bar",
+        "hint": "Show Dodge, Disengage, Hide, Help, Grapple, Shove, Disarm and Object beside the action bar on every tab (Alt-click Dodge or Disengage for the Full version)."
       }
     },
     "Summary": "<strong>{name}</strong> applied:",
@@ -205,6 +209,8 @@
     "SkipHint": "Close their window as \"Do not react\"",
     "EffectEnded": "{effect} ended on {name} (its time is up).",
     "WithOptions": "Roll window",
-    "WithOptionsHint": "Use it through DC20's roll window, to spend more AP (ADV) or SP (Maneuvers, enhancements) on it."
+    "WithOptionsHint": "Use it through DC20's roll window, to spend more AP (ADV) or SP (Maneuvers, enhancements) on it.",
+    "BasicActions": "Basic actions",
+    "AltFull": "Alt-click: {name} ({ap} AP)"
   }
 }

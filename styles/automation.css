@@ -150,3 +150,10 @@ body.dc20ca-carousel .dc20ca-banner, body.dc20ca-carousel #dc20ca-awaiting { top
 .chat-message.dc20ca-held .dice-total, .chat-message.dc20ca-held .dice-tooltip, .chat-message.dc20ca-held .dice-result,
 .chat-message.dc20ca-held .target-outcome, .chat-message.dc20ca-held .roll-outcome { filter: blur(6px); pointer-events: none; }
 .chat-message.dc20ca-held::after { content: "Reactions pending…"; display: block; text-align: center; font-size: 12px; opacity: .8; }
+/* Basic actions: a 2 x 4 block beside the grid, on every tab */
+#dc20ca-bar .row { display: flex; gap: 8px; align-items: stretch; }
+#dc20ca-bar .basics { display: grid; grid-template-columns: repeat(4, 52px); grid-auto-rows: 52px; gap: 4px; padding: 6px; align-content: start;
+  background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-gold-dim); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+#dc20ca-bar .cell.basic { border-radius: 50%; overflow: visible; background: radial-gradient(circle at 50% 40%, #3b2f1f, #15110b); }
+#dc20ca-bar .cell.basic img { padding: 9px; border-radius: 50%; }
+#dc20ca-bar .cell.basic .ap { border-radius: 8px; top: -2px; right: -2px; }

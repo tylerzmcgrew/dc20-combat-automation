@@ -275,6 +275,8 @@ export function longRangeHurts(item) {
 }
 
 /** Everything the bar and targeting need to know about an item, as plain data. */
+const NO_TARGET_ACTIONS = ["hide", "search", "dodge", "fullDodge", "disengage", "fullDisengage", "object", "move", "sustain"];
+
 export function barItemOf(item) {
   const s = item.system;
   const res = s.costs?.resources ?? {};
@@ -286,7 +288,9 @@ export function barItemOf(item) {
     actionType: s.actionType || "", isReaction: !!s.isReaction, hasCost, costs, charges,
     equipped: item.type === "weapon" ? (s.statuses?.equipped || s.unarmedStrike || s.naturalWeapon || s.itemKey === "unarmedStrike") : null,
     rangeType: rangeTypeOf(item), ranges: rangesOf(item),
-    areaCount: Object.keys(s.areas ?? {}).length, targetType: s.target?.type || "", targetCount: s.target?.count ?? null,
+    areaCount: Object.keys(s.areas ?? {}).length, targetCount: s.target?.count ?? null,
+    // Hide and Search are Checks with nobody to pick: don't ask for a target.
+    targetType: s.target?.type || (item.type === "basicAction" && NO_TARGET_ACTIONS.includes(s.itemKey) ? "self" : ""),
     bonus: Number(s.rollConfig?.rollModifier) || 0,
     defense: s.actionType === "attack" ? (s.attack?.targetDefence === "area" ? "area" : "precision") : null
   };

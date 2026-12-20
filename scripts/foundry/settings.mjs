@@ -25,6 +25,7 @@ export function registerSettings() {
     onChange: () => game.modules.get(MODULE_ID).api?.applyScale?.() });
   client("actionBar", true, { onChange: refresh });
   client("hideHotbar", true, { onChange: refresh });
+  client("basicActionsRow", true, { onChange: refresh });
   client("targetingMode", true);
   client("clickToAttack", true);
   client("mouseQuickRoll", false);

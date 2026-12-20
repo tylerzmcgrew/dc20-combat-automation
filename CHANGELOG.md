@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Basic actions block beside the action bar, on every tab: Dodge, Disengage, Hide, Help, Grapple, Shove, Disarm, Object (Alt-click for Full Dodge / Full Disengage). Setting "Basic actions on the bar" (per computer).
+- Hide and Search no longer ask you to pick a target first.
+- The HUD also shrinks (down to 45%) when the bar wouldn't fit in the space Foundry leaves it, e.g. on small windows.
+
 ## 0.1.2 (2026-12-19)
 - Reaction windows: a **Roll window** button on each option opens DC20's roll window, so you can spend extra AP (ADV) or SP (Maneuvers, enhancements) on a Reaction.
 - Opportunity Attacks are also offered when a creature in your reach takes the Object Action, draws a Weapon or Spell Focus, or picks an item up.
