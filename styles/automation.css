@@ -1,0 +1,5 @@
+.dc20ca-prompt { display: grid; grid-template-columns: 40px 1fr; gap: 4px 10px; align-items: center; }
+.dc20ca-prompt img { grid-row: span 2; border: none; border-radius: 50%; }
+.dc20ca-prompt p { margin: 0; }
+.dc20ca-summary { margin: 0; font-size: var(--font-size-13, 13px); }
+.dc20ca-summary i { opacity: 0.7; margin-right: 4px; }

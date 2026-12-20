@@ -1,0 +1,188 @@
+/**
+ * Everything that knows how dc20rpg 0.10.7.1 stores its data lives here, so a system update
+ * (0.11) only needs this file changed. The rules layer never sees dc20rpg objects.
+ */
+import { damageCategory } from "../rules/index.mjs";
+
+const DC20 = () => window.DC20 ?? {};
+
+// ------------------------------------------------------------------ roll cards
+
+/** Is this a dc20rpg roll card with real targets (not the GM's selection or the dummy)? */
+export function isTargetedRollCard(message) {
+  return message?.system?.messageType === "roll" && message.targetTab === "target"
+    && Array.isArray(message.system.targeted) && message.system.targeted.length > 0
+    && message.targets && Object.keys(message.targets).length > 0;
+}
+
+/** "attack" | "check" | "other" */
+export const actionTypeOf = message => ["attack", "check"].includes(message.system.actionType) ? message.system.actionType : "other";
+
+/** "pd" | "ad" | undefined for the Defense an attack card targets. */
+export function defenseOf(message) {
+  const d = message.system.targetDefence;
+  return d === "precision" ? "pd" : d === "area" ? "ad" : undefined;
+}
+
+/** The actor who made the roll. */
+export function speakerActor(message) {
+  const hash = `${message.speaker.actor}#${message.speaker.token}`;
+  return DC20().DC20Target?.getActorFromTargetHash(hash) ?? game.actors.get(message.speaker.actor);
+}
+
+const formulaValue = f => (f.useModified ? f.modified : f.clear)?.value ?? 0;
+
+/** One prepared DC20Target -> the planner's CardTarget. */
+function cardTarget(message, target) {
+  const outcome = target.attackOutcome;
+  const saves = [
+    ...Object.entries(target.rollRequests?.saves ?? {}).map(([k, r]) => ({ key: k, dc: r.dc, contest: false })),
+    ...Object.entries(target.rollRequests?.contests ?? {}).map(([k]) => ({ key: k, contest: true }))
+  ];
+  let saveResult = null;
+  if (target.targetRoll != null && target.contest != null) {
+    const success = target.contest <= 0;   // dc20rpg: contest = DC - target's roll
+    saveResult = { success, degree: Math.floor((success ? -target.contest : target.contest) / 5) };
+  }
+  return {
+    id: target.targetHash,
+    name: target.name,
+    hit: actionTypeOf(message) === "attack" ? outcome?.type === "success" : null,
+    critMiss: outcome?.label === "Critical Miss",
+    checkFailed: actionTypeOf(message) === "check" && target.check != null && target.check < 0,
+    saves,
+    saveResult,
+    damage: (target.calculated?.damage ?? []).map((f, index) => ({ index, value: formulaValue(f), type: (f.useModified ? f.modified : f.clear)?.type })),
+    healing: (target.calculated?.healing ?? []).map((f, index) => ({ index, value: formulaValue(f) })),
+    statuses: (target.statuses ?? []).map((s, index) => ({ index, id: s.id, display: s.display })).filter(s => s.display !== false),
+    effects: (target.effects ?? []).map((e, index) => ({ index }))
+  };
+}
+
+/** The planner's card model for a prepared roll message. */
+export function cardModel(message) {
+  return {
+    actionType: actionTypeOf(message),
+    targets: Object.values(message.targets).filter(t => t.actor && !t.actor.dummy).map(t => cardTarget(message, t))
+  };
+}
+
+// ------------------------------------------------------------------ applying (same steps as the card's own buttons)
+
+const triggerOnlyForId = id => ({ required: false, eventField: "triggerOnlyForId", filterMethod: f => !f || f === id });
+
+export async function applyDamage(message, targetHash, index) {
+  const target = message.targets[targetHash];
+  const f = target?.calculated?.damage?.[index];
+  if (!f) return null;
+  const type = (f.useModified ? f.modified : f.clear)?.type;
+  const value = formulaValue(f);
+  await f.apply({ messageId: message.id });
+  game.dc20rpg?.events?.runEventsFor("targetConfirm", target.actor, [triggerOnlyForId(message.speaker.actor)]);
+  return { actor: target.actor, type, value, category: damageCategory(type) };
+}
+
+export async function applyHealing(message, targetHash, index) {
+  const f = message.targets[targetHash]?.calculated?.healing?.[index];
+  if (f) await f.apply({ messageId: message.id });
+}
+
+/** Mirrors the card's Roll Request button. Resolves when the target has rolled. */
+export async function requestSave(message, targetHash, key) {
+  const target = message.targets[targetHash];
+  if (!target) return;
+  const isContest = !!target.rollRequests?.contests?.[key];
+  const request = target.rollRequests[isContest ? "contests" : "saves"][key];
+  const statuses = (target.statuses ?? []).filter(s => !s.ignoreForDrm).map(s => s.id);
+  const checkKey = isContest ? request.contestedKey : request.saveKey;
+  const against = isContest ? message.winningRoll?.total : request.dc;
+  const DC20Roll = DC20().DC20Roll;
+  const details = ["phy", "men", "mig", "agi", "int", "cha"].includes(checkKey)
+    ? DC20Roll.prepareSaveDetails(checkKey, { against, statuses })
+    : DC20Roll.prepareCheckDetails(request.contestedKey, { against, statuses });
+  const result = await target.actor.roll(details.checkKey, details.type, { sendToActorOwners: true }, details);
+  if (!result) return;
+  await message.gmUpdate({ [`system.targetRollStore.${target.actor.targetHash}`]: { roll: result._total, contestDC: isContest ? "coreRoll" : details.against } });
+}
+
+export async function applyStatus(message, targetHash, index) {
+  const target = message.targets[targetHash];
+  const status = target?.statuses?.[index];
+  if (!status || status.display === false) return;
+  const actor = speakerActor(message);
+  const saveDC = actor?.system?.saveDC?.value ?? {};
+  const extras = { ...status, actorId: actor?.id, against: Math.max(saveDC.spell ?? 0, saveDC.martial ?? 0) };
+  if (message.system.sustain && actor) extras.sustain = { itemId: message.system.itemId, actorUuid: actor.uuid, isSustained: true };
+  await target.actor.toggleStatusEffect(status.id, { active: true, extras });
+}
+
+export async function applyEffect(message, targetHash, index) {
+  const target = message.targets[targetHash];
+  const source = target?.effects?.[index];
+  if (!source) return;
+  const Effect = DC20().DC20RpgActiveEffect ?? CONFIG.ActiveEffect.documentClass;
+  const actor = speakerActor(message);
+  const effectData = foundry.utils.deepClone(source);
+  Effect.enhanceEffectData(effectData, { sustain: message.system.sustain, actor, itemId: message.system.itemId });
+  effectData.system.chatMessageId = message.id;
+  foundry.utils.setProperty(effectData, "flags.dc20rpg.applierHash", `${message.speaker.actor}#${message.speaker.token}`);
+  await Effect.gmCreate(effectData, { parent: target.actor, ignoreResponse: true });
+}
+
+// ------------------------------------------------------------------ actors and items
+
+/** Condition ids the actor has, with stacks. */
+export function conditionsOf(actor) {
+  const out = {};
+  for (const id of actor?.statuses ?? []) out[id] = actor.statuses?.get?.(id)?.stack ?? 1;
+  return out;
+}
+
+export const apOf = actor => actor?.system?.resources?.ap?.value ?? 0;
+
+/** Reaction Points left (Epic / Legendary monsters keep them as a custom resource). */
+export function rpOf(actor) {
+  const custom = actor?.system?.resources?.custom ?? {};
+  const rp = custom["reaction-points"] ?? Object.values(custom).find(r => /reaction point/i.test(r?.label ?? r?.name ?? ""));
+  return Number(rp?.value) || 0;
+}
+
+/** AP an item costs (dc20rpg uses costs.resources.ap or the older actionPoint). */
+export function apCostOf(item) {
+  const r = item?.system?.costs?.resources ?? {};
+  const v = r.ap ?? r.actionPoint;
+  return typeof v === "number" ? v : 0;
+}
+
+/** Is this item an MP Effect (a Spell, or anything that costs Mana)? */
+export function isMpEffect(item) {
+  const mana = item?.system?.costs?.resources?.mana;
+  return item?.type === "spell" || (typeof mana === "number" && mana > 0);
+}
+
+/** The actor's Reaction items: { item, text } */
+export function reactionItems(actor) {
+  return (actor?.items ?? []).filter(i => i.system?.isReaction).map(item => ({ item, key: item.system.itemKey, text: item.system.description ?? "" }));
+}
+
+/** Melee reach bonus from wielded weapons with the Reach property, plus global melee range bonuses. */
+export function reachBonusOf(actor) {
+  let weaponReach = 0;
+  for (const i of actor?.items ?? []) {
+    if (i.type !== "weapon" || !i.system?.statuses?.equipped) continue;
+    const r = i.system?.properties?.reach;
+    if (r?.active) weaponReach = Math.max(weaponReach, Number(r.value) || 1);
+  }
+  return { weaponReach, bonus: Number(actor?.system?.globalModifier?.martial?.range?.melee) || 0 };
+}
+
+export const isMonster = actor => actor?.type === "npc";
+
+/** Sustained effects on an actor: { key, name } */
+export function sustainedOf(actor) {
+  return Object.entries(actor?.system?.sustain ?? {}).map(([key, s]) => ({ key, name: s?.name ?? key }));
+}
+
+export async function dropSustain(actor, key, reason) {
+  if (typeof actor?.dropSustain === "function") await actor.dropSustain(key, reason);
+}

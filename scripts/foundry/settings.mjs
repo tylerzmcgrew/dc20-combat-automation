@@ -1,0 +1,26 @@
+import { MODULE_ID } from "../constants.mjs";
+
+const AUTO_OFF = { auto: "DC20CA.Choice.auto", off: "DC20CA.Choice.off" };
+
+export function registerSettings() {
+  const world = (key, type, def, extra = {}) => game.settings.register(MODULE_ID, key, {
+    name: `DC20CA.Setting.${key}.name`, hint: `DC20CA.Setting.${key}.hint`,
+    scope: "world", config: true, type, default: def, ...extra
+  });
+  world("autoApply", Boolean, true);
+  world("damage", String, "auto", { choices: AUTO_OFF });
+  world("healing", String, "auto", { choices: AUTO_OFF });
+  world("saves", String, "auto", { choices: AUTO_OFF });
+  world("conditions", String, "auto", { choices: AUTO_OFF });
+  world("summary", Boolean, true);
+  world("reactionPrompts", Boolean, true);
+  world("reactionTimeout", Number, 30, { range: { min: 0, max: 120, step: 5 } });
+  world("oneSustainOutOfCombat", Boolean, true);
+}
+
+export const setting = key => game.settings.get(MODULE_ID, key);
+
+/** The planner's settings object. */
+export function resolveSettings() {
+  return { damage: setting("damage"), healing: setting("healing"), saves: setting("saves"), conditions: setting("conditions") };
+}

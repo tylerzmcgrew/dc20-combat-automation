@@ -1,0 +1,32 @@
+{
+  "DC20CA": {
+    "Choice": { "auto": "Automatic", "off": "Off (use the card's buttons)" },
+    "Setting": {
+      "autoApply": { "name": "Apply roll results automatically", "hint": "When a roll card has targets, apply its results without clicking the card's buttons. Only the GM's client does this. Damage and healing can be undone with the Revert button on the HP change message." },
+      "damage": { "name": "Damage", "hint": "Apply damage to targets that were Hit (or failed their Save, for Save-only actions)." },
+      "healing": { "name": "Healing", "hint": "Apply healing and temporary HP to targets." },
+      "saves": { "name": "Save requests", "hint": "Send each target its Save or contest request straight away. Targets with more than one request still get them from the card." },
+      "conditions": { "name": "Conditions and effects", "hint": "Apply conditions and effects when the target fails its Save, or on a Hit when there is no Save." },
+      "summary": { "name": "Summary message", "hint": "Whisper the GM a short line saying what was applied." },
+      "reactionPrompts": { "name": "Reaction prompts", "hint": "In combat, ask a creature's owner whether to use a Reaction when its trigger happens: Opportunity Attack, Spell Duel, Parry, Protect and others. NPC prompts go to the GM." },
+      "reactionTimeout": { "name": "Reaction prompt timeout (seconds)", "hint": "Close an unanswered prompt after this long. 0 keeps it open." },
+      "oneSustainOutOfCombat": { "name": "One Sustained effect outside combat", "hint": "Outside of Combat a creature can only Sustain 1 effect: starting a second ends the first." }
+    },
+    "Summary": "<strong>{name}</strong> applied:",
+    "ReactionTitle": "Reaction: {name}",
+    "UseReaction": "Use {name}?",
+    "CostAP": "{ap} AP",
+    "CostRP": "{ap} AP, {rp} Reaction Points",
+    "Use": "Use",
+    "Skip": "Skip",
+    "Trigger": {
+      "leavesMelee": "{source} is leaving your Melee Range.",
+      "mpEffectCast": "{source} is casting {action}.",
+      "targetedByAttack": "{source} targets {subject} with {action}.",
+      "hitByAttack": "{source} hit {subject} with {action}.",
+      "takesDamage": "You took damage from {action}.",
+      "failsCheck": "{subject} failed a Check."
+    },
+    "SustainOneOutOfCombat": "Outside of Combat you can only Sustain 1 effect at a time."
+  }
+}

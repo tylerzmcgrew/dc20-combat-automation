@@ -1,0 +1,27 @@
+import { MODULE_ID, log } from "./constants.mjs";
+import * as rules from "./rules/index.mjs";
+import { registerSettings } from "./foundry/settings.mjs";
+import { initAutoApply } from "./foundry/auto-apply.mjs";
+import { initReactions } from "./foundry/reactions.mjs";
+import { initSustain } from "./foundry/sustain.mjs";
+import * as dc20 from "./foundry/dc20.mjs";
+
+Hooks.once("init", () => {
+  registerSettings();
+  game.modules.get(MODULE_ID).api = { rules, dc20 };
+});
+
+Hooks.once("ready", () => {
+  if (game.system.id !== "dc20rpg") {
+    ui.notifications.warn("DC20 Combat Automation needs the DC20 system (dc20rpg).");
+    return;
+  }
+  if (!window.DC20?.DC20Roll || !window.DC20?.DC20Target) {
+    ui.notifications.error("DC20 Combat Automation: this version of the DC20 system isn't supported yet.");
+    return;
+  }
+  initAutoApply();
+  initReactions();
+  initSustain();
+  log(`ready on dc20rpg ${game.system.version}`);
+});
