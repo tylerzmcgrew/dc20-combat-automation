@@ -8,6 +8,7 @@ import { initTargeting } from "./foundry/targeting.mjs";
 import { initHud, refreshHud } from "./foundry/hud.mjs";
 import { initStrip, refreshStrip } from "./foundry/strip.mjs";
 import { initFloat } from "./foundry/float.mjs";
+import { isActive, CAROUSEL } from "./foundry/compat.mjs";
 import * as dc20 from "./foundry/dc20.mjs";
 
 Hooks.once("init", () => {
@@ -31,5 +32,7 @@ Hooks.once("ready", () => {
   initHud();
   initStrip();
   initFloat();
+  // Carousel Combat Tracker's portraits sit where the targeting banner would: move it down.
+  document.body.classList.toggle("dc20ca-carousel", isActive(CAROUSEL));
   log(`ready on dc20rpg ${game.system.version}`);
 });

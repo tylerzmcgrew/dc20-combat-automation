@@ -14,7 +14,7 @@ export function registerSettings() {
   world("conditions", String, "auto", { choices: AUTO_OFF });
   world("summary", Boolean, true);
   world("reactionPrompts", Boolean, true);
-  world("reactionTimeout", Number, 15, { range: { min: 0, max: 120, step: 5 } });
+  world("reactionTimeout", Number, 30, { range: { min: 0, max: 120, step: 5 } });
   world("reactionQuickRoll", Boolean, true);
   world("oneSustainOutOfCombat", Boolean, true);
   world("hitChance", String, "all", { choices: { all: "DC20CA.Choice.all", gm: "DC20CA.Choice.gm", off: "DC20CA.Choice.hide" } });

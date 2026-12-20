@@ -10,6 +10,7 @@ import { affordability, hudTab } from "../rules/index.mjs";
 import { setting } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
 import { useItem, isTargeting } from "./targeting.mjs";
+import { isActive, TOKEN_IMPROVEMENTS } from "./compat.mjs";
 
 const TABS = ["attacks", "spells", "maneuvers", "actions", "features", "items", "reactions"];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
@@ -67,6 +68,8 @@ function tooltip(d, reasons) {
   if (d.defense) lines.push(`${d.bonus >= 0 ? "+" : ""}${d.bonus} ${t("VsDefense", { def: d.defense === "area" ? "AD" : "PD" })}`);
   const dmg = dc20.damageTextOf(d.item);
   if (dmg) lines.push(esc(dmg));
+  const what = dc20.summaryOf(d.item);
+  if (what) lines.push(`<span class="dc20ca-what">${esc(what)}</span>`);
   for (const r of reasons) lines.push(`<span class="dc20ca-no">${esc(r)}</span>`);
   lines.push(`<em class="dc20ca-hint">${t("BarHint")}</em>`);
   return lines.join("<br>");
@@ -99,7 +102,9 @@ function render() {
   shown = list.map(d => d.id);
 
   const hp = res.health, hpPct = hp.max ? Math.max(0, Math.min(1, hp.value / hp.max)) : 0;
-  const chips = [["mana", "MP"], ["stamina", "SP"], ["grit", "Grit"]].filter(([k]) => res[k].max > 0)
+  const chips = [["mana", "MP"], ["stamina", "SP"], ["grit", "Grit"]]
+    // Token Improvements swaps Grit for Saving Throw Points: no Grit to show.
+    .filter(([k]) => res[k].max > 0 && !(k === "grit" && isActive(TOKEN_IMPROVEMENTS)))
     .map(([k, label]) => `<span class="chip ${k}" data-tooltip="${t(`Res.${k}`)}">${label} <b>${res[k].value}</b>/${res[k].max}</span>`).join("");
 
   const cells = list.map((d, i) => {
@@ -170,10 +175,11 @@ function onKey(ev) {
   const tag = ev.target?.tagName;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || ev.target?.isContentEditable) return;
   const i = KEYS.indexOf(ev.key);
-  if (i < 0 || !shown[i]) return;
+  if (i < 0) return;
+  // The bar owns 1-0 while it shows, so a hidden bar (Pazindor's Token Hotbar) never rolls something too.
   ev.preventDefault();
   ev.stopPropagation();
-  use(shown[i], ev);
+  if (shown[i]) use(shown[i], ev);
 }
 
 export function initHud() {

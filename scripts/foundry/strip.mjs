@@ -6,6 +6,7 @@
 import { t } from "../constants.mjs";
 import { setting } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
+import { isActive, CAROUSEL } from "./compat.mjs";
 
 let strip = null;
 let party = null;
@@ -27,7 +28,8 @@ const isDefeated = c => c.isDefeated || (c.actor && dc20.resourcesOf(c.actor).he
 function renderStrip() {
   if (!strip) return;
   const combat = game.combat;
-  const show = setting("initiativeStrip") && combat?.started && (!combat.scene || combat.scene.id === canvas.scene?.id);
+  // Carousel Combat Tracker already shows the turn order across the top: don't show two.
+  const show = setting("initiativeStrip") && !isActive(CAROUSEL) && combat?.started && (!combat.scene || combat.scene.id === canvas.scene?.id);
   strip.hidden = !show;
   if (!show) return;
   const cards = combat.turns.filter(c => c.visible !== false && (!c.hidden || game.user.isGM)).map(c => {

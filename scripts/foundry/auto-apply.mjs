@@ -8,6 +8,7 @@ import { planResolution, summarizeSteps } from "../rules/index.mjs";
 import { setting, resolveSettings } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
 import { reactToDamage, reactionGateFor } from "./reactions.mjs";
+import { afterDice } from "./compat.mjs";
 
 const running = new Map();   // message id -> promise, so one card is handled one step at a time
 const gatesPassed = new Set();
@@ -36,6 +37,7 @@ function queue(message) {
 async function resolveCard(message) {
   let flags = message.flags?.[MODULE_ID] ?? {};
   if (flags.spellDuel) return;
+  await afterDice(message);   // Dice So Nice: apply after the dice land, so the result isn't given away
   // Wait for the Reaction prompts this card started (Spell Duel, Parry, Protect...).
   const gate = gatesPassed.has(message.id) ? null : reactionGateFor(message.id);
   if (gate) {

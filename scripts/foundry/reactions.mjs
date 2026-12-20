@@ -12,6 +12,7 @@ import { KNOWN_TRIGGERS, parseTrigger, findReactions, leftMeleeRange, spacesBetw
 import { setting } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
 import { hideBadges } from "./targeting.mjs";
+import { afterDice } from "./compat.mjs";
 
 const seenCards = new Set();
 const waiting = new Map();   // request / prompt id -> resolve
@@ -117,9 +118,19 @@ async function holdMove(doc, changes, move) {
 
 // ------------------------------------------------------------------ other events
 
-function reactToCard(message) {
+async function reactToCard(message) {
+  // Hold the card's results straight away (auto-apply checks for this gate), then wait for the dice.
+  let open;
+  gates.set(message.id, new Promise(r => { open = r; }));
+  setTimeout(() => gates.delete(message.id), 600000);
+  const none = { duel: false, used: false };
+  try { open(await askForCard(message) ?? none); } catch (err) { open(none); throw err; }
+}
+
+async function askForCard(message) {
+  await afterDice(message);
   const source = sourceToken(message);
-  if (!source) return;
+  if (!source) return null;
   const targets = (message.system.targeted ?? []).map(id => canvas.tokens.get(id)).filter(Boolean);
   const item = source.actor?.items?.get(message.system.itemId);
   const ctx = { itemName: message.system.name, sourceName: source.name };
@@ -139,12 +150,11 @@ function reactToCard(message) {
       .map(x => targets.find(tk => tk.actor === x.actor)?.id).filter(Boolean);
     if (hitIds.length) ask({ kind: "hitByAttack", id: `${message.id}:hit`, sourceId: source.id, subjectIds: hitIds, defense });
   }
-  if (!waits.length) return;
+  if (!waits.length) return null;
 
   // The card's results wait for the answers (see auto-apply).
-  gates.set(message.id, Promise.all(waits.map(([kind, p]) => p.then(results => ({ kind, used: results.some(r => r?.used) }))))
-    .then(all => ({ duel: all.some(a => a.kind === "mpEffectCast" && a.used), used: all.some(a => a.used) })));
-  setTimeout(() => gates.delete(message.id), 600000);
+  const all = await Promise.all(waits.map(([kind, p]) => p.then(results => ({ kind, used: results.some(r => r?.used) }))));
+  return { duel: all.some(a => a.kind === "mpEffectCast" && a.used), used: all.some(a => a.used) };
 }
 
 /** Called by auto-apply after it applies damage. */
@@ -299,6 +309,7 @@ async function askReaction(p) {
     label: `${o.name} (${o.cost})`
   }));
   buttons.push({ action: "none", label: t("DoNotReact") });
+  const options = await Promise.all(p.options.map(o => optionHTML(actor, o)));
   const bar = seconds > 0 ? `<div class="dc20ca-countdown" data-level="high"><div class="track"><div class="bar"></div></div>
     <span class="label">${t("ResolvesIn", { n: seconds })}</span></div>` : "";
   let timer = null;
@@ -306,7 +317,7 @@ async function askReaction(p) {
     window: { title: t("ReactionTitle", { name: p.reactorName }), icon: "fa-solid fa-bolt" },
     classes: ["dc20ca-reaction"],
     position: { width: 520 },
-    content: `<p>${esc(triggerText(p))} ${t("React")}</p>${bar}`,
+    content: `<p>${esc(triggerText(p))} ${t("React")}</p><div class="dc20ca-options">${options.join("")}</div>${bar}`,
     buttons,
     rejectClose: false,
     render: (_event, app) => {
@@ -320,6 +331,15 @@ async function askReaction(p) {
         root.querySelector(".label").textContent = t("ResolvesIn", { n: Math.max(0, left) });
       };
       requestAnimationFrame(paint);
+      // Reading what an option does buys 10 more seconds, once.
+      let extended = false;
+      app.element.querySelectorAll(".dc20ca-options details").forEach(d => d.addEventListener("toggle", () => {
+        // Keep the whole window on screen as it grows or shrinks.
+        const top = Math.max(8, Math.round((window.innerHeight - app.element.offsetHeight) / 2));
+        app.setPosition({ top });
+        if (!d.open || extended) return;
+        extended = true; left += 10; paint();
+      }));
       timer = setInterval(() => { left -= 1; paint(); if (left <= 0) { clearInterval(timer); app.close(); } }, 1000);
     }
   }).catch(() => null).finally(() => { clearInterval(timer); awaiting(p, false); });
@@ -335,6 +355,27 @@ async function askReaction(p) {
   if (p.kind === "mpEffectCast" && p.duel) prefillSpellDuel(p.duel);
   // Only counts as used if its card was posted (closing the dialog or popup cancels it).
   return { used: await rollAndWait(item, option.quick && setting("reactionQuickRoll")) };
+}
+
+/** One option in a Reaction window: name, cost, what it does in a line, and the full text to open. */
+async function optionHTML(actor, o) {
+  const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
+  const item = actor.items.get(o.itemId);
+  if (!item) return "";
+  const facts = [];
+  const d = dc20.barItemOf(item);
+  if (d.defense) facts.push(`${d.bonus >= 0 ? "+" : ""}${d.bonus} ${t("VsDefense", { def: d.defense === "area" ? "AD" : "PD" })}`);
+  const dmg = dc20.damageTextOf(item);
+  if (dmg) facts.push(dmg);
+  const what = dc20.summaryOf(item);
+  const html = dc20.descriptionOf(item);
+  const full = html ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: item, secrets: item.isOwner }) : "";
+  const line = `<span class="name"><img src="${esc(item.img)}" alt=""> ${esc(o.name)} <span class="cost">${esc(o.cost)}</span></span>
+    ${facts.length ? `<span class="facts">${esc(facts.join(" · "))}</span>` : ""}
+    ${what ? `<span class="what">${esc(what)}</span>` : ""}`;
+  return full
+    ? `<details class="option"><summary>${line}<span class="more">${t("WhatItDoes")}</span></summary><div class="full">${full}</div></details>`
+    : `<div class="option">${line}</div>`;
 }
 
 /** Tell every client a creature is deciding on a Reaction (the hourglass), or that it's done. */

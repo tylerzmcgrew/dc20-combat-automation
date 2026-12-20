@@ -208,7 +208,30 @@ const RES_KEYS = ["ap", "stamina", "mana", "grit", "health"];
 /** Current and max of the basic resources: {ap: {value, max}, ...}. */
 export function resourcesOf(actor) {
   const r = actor?.system?.resources ?? {};
-  return Object.fromEntries(RES_KEYS.map(k => [k, { value: Number(r[k]?.value) || 0, max: Number(r[k]?.max) || 0 }]));
+  const out = Object.fromEntries(RES_KEYS.map(k => [k, { value: Number(r[k]?.value) || 0, max: Number(r[k]?.max) || 0 }]));
+  // NPC Stamina and Mana added as custom resources ("stamina" / "mana"), the way DC20 V0.10.5 Token Improvements does it.
+  for (const k of ["stamina", "mana"]) {
+    const c = r.custom?.[k];
+    if (!out[k].max && c) out[k] = { value: Number(c.value) || 0, max: Number(c.max) || 0 };
+  }
+  return out;
+}
+
+/** The item's description as HTML. */
+export const descriptionOf = item => String(item?.system?.description ?? "");
+
+/** One or two plain sentences on what an item does: its "Reaction:" / "Effect:" part if it has one, else the start. */
+export function summaryOf(item, max = 220) {
+  const text = descriptionOf(item).replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&")
+    .replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  const LABELS = "DC Tip|Range|Trigger|Reaction|Effect|Duration|Cost|Requirement|Contest|Outcomes?|Enhancements?|Maneuver Enhancements?|Spell Enhancements?";
+  // Stop at the next "Label:" or at an enhancements heading (those have no colon).
+  const STOP = `\\s(?:${LABELS}):|\\s(?:Maneuver |Spell )?Enhancements\\b`;
+  const part = text.match(new RegExp(`(?:Reaction|Effect):\\s*(.+?)(?=${STOP}|$)`, "i"))?.[1];
+  let s = (part ?? text.split(new RegExp(STOP, "i"))[0]).trim();
+  if (s.length > max) s = s.slice(0, max).replace(/\s+\S*$/, "") + "…";
+  return s;
 }
 
 /** "melee" | "ranged" | "area" for an item, the way DC20's range check sees it. */

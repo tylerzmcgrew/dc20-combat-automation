@@ -5,6 +5,7 @@
  */
 import { t } from "../constants.mjs";
 import { setting } from "./settings.mjs";
+import { afterDice } from "./compat.mjs";
 
 const seen = new Set();
 const COLORS = { miss: "#c8c8c8", hit: "#ffffff", heavy: "#ffb347", brutal: "#ff5c5c", crit: "#ffd700",
@@ -29,10 +30,11 @@ function outcomeColor(label = "") {
   return COLORS.hit;
 }
 
-function onCard(message) {
+async function onCard(message) {
   if (!setting("floatingText") || seen.has(message.id) || message.timestamp < Date.now() - 10000) return;
   if (message.system?.messageType !== "roll") return;
   seen.add(message.id);
+  await afterDice(message);   // results show once the dice have landed, not before
   const speaker = canvas.tokens?.get(message.speaker?.token) ?? tokensOf(game.actors.get(message.speaker?.actor))[0];
   const total = message.winningRoll?.total ?? message.system?.coreRoll?.total;
   if (speaker && total != null && message.system.actionType) float(speaker, `⚀ ${total}`, COLORS.roll, { size: 24, anchor: "BOTTOM" });

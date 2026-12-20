@@ -50,7 +50,7 @@
       },
       "actionBar": {
         "name": "Action bar",
-        "hint": "Show the action bar at the bottom of the screen for the token you control (this computer only)."
+        "hint": "Show the action bar at the bottom of the screen for the token you control (this computer only). With Pazindor's Token Hotbar on, turn this off to use that bar instead."
       },
       "hideHotbar": {
         "name": "Hide the macro bar under the action bar",
@@ -78,7 +78,7 @@
       },
       "initiativeStrip": {
         "name": "Initiative strip",
-        "hint": "In combat, show the turn order as portraits across the top of the screen. This computer only."
+        "hint": "In combat, show the turn order as portraits across the top of the screen. This computer only. Not shown while Carousel Combat Tracker is on, which does the same."
       },
       "partyPortraits": {
         "name": "Party portraits",
@@ -140,6 +140,7 @@
       "items": "Items",
       "reactions": "Reactions"
     },
+    "WhatItDoes": "Full text",
     "DoNotReact": "Do not react",
     "React": "React?",
     "ResolvesIn": "Resolves automatically in {n} s",

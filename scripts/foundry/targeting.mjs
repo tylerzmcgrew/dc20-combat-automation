@@ -11,6 +11,7 @@ import { MODULE_ID, t } from "../constants.mjs";
 import { hitChance, rangeBand, targetsNeeded, spacesBetween } from "../rules/index.mjs";
 import { setting } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
+import { tooltipSide } from "./compat.mjs";
 
 let mode = null;   // {token, item, data, need, picked:Set<string>, quick, hover, banner, badge, line}
 
@@ -99,8 +100,7 @@ function onMove(ev) {
   mode.line.lineStyle(4, color, 0.9).moveTo(mode.token.center.x, mode.token.center.y).lineTo(target.center.x, target.center.y);
   mode.badge.innerHTML = badgeHTML(p, target);
   mode.badge.className = `dc20ca-badge ${p.band}`;
-  mode.badge.style.left = `${ev.clientX + 18}px`;
-  mode.badge.style.top = `${ev.clientY + 18}px`;
+  placeBadge(mode.badge, ev);
   mode.badge.hidden = false;
 }
 
@@ -152,6 +152,16 @@ function releaseTargets() {
 
 let attackBadge = null;
 
+/** Next to the cursor, on the side away from Sephral's Token Tooltips when that is on. */
+function placeBadge(badge, ev) {
+  const side = tooltipSide();
+  const left = side === "right";
+  const up = side === "below";
+  badge.style.left = `${ev.clientX + (left ? -18 : 18)}px`;
+  badge.style.top = `${ev.clientY + (up ? -18 : 18)}px`;
+  badge.style.transform = `translate(${left ? "-100%" : "0"}, ${up ? "-100%" : "0"})`;
+}
+
 /** Hide the hover badge (a window opened over the map, the turn changed...). */
 export function hideBadges() {
   if (attackBadge) attackBadge.hidden = true;
@@ -182,8 +192,7 @@ function onHover(ev) {
   const p = preview(plan.me, plan.item, target, data);
   attackBadge.innerHTML = `<img src="${data.img}" alt="" class="icon"> <strong>${foundry.utils.escapeHTML(data.name)}</strong><br>` + badgeHTML(p, target, data);
   attackBadge.className = `dc20ca-badge ${p.band}`;
-  attackBadge.style.left = `${ev.clientX + 18}px`;
-  attackBadge.style.top = `${ev.clientY + 18}px`;
+  placeBadge(attackBadge, ev);
   attackBadge.hidden = false;
 }
 

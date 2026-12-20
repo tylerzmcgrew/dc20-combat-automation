@@ -7,4 +7,7 @@
 - DAS-style interface: restyled action bar (Health ring, AP pips, number keys, End Turn, reasons in tooltips), initiative strip, party portraits, floating text over tokens, click an enemy to attack.
 - DAS-style Reaction windows: one window per creature with a button per option, countdown, one at a time, hourglass for everyone else; Reactions roll straight away.
 - Opportunity Attack hold uses Foundry 14's preMoveToken hook (fixes a stuck move) and refunds DC20 Move Points, so a held move is charged once.
+- Reaction windows and the action bar's tooltips say what each option does (bonus, damage, the Reaction's effect), with the full text to open in the window (adds 10 seconds once).
+- Reaction window timeout now defaults to 30 seconds.
+- Works alongside Dice So Nice (waits for the dice), DC20 V0.10.5 Token Improvements (NPC Stamina / Mana pools, no Grit chip; its damage scaling is applied), Carousel Combat Tracker (initiative strip steps aside), Pazindor's Token Hotbar (keys 1-0 go only to the action bar) and Sephral's Token Tooltips (badge on the other side).
 - DC20 rules as a separate, tested layer with no Foundry code.
