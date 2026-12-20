@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-19)
 - Reaction windows: a **Roll window** button on each option opens DC20's roll window, so you can spend extra AP (ADV) or SP (Maneuvers, enhancements) on a Reaction.
 - Opportunity Attacks are also offered when a creature in your reach takes the Object Action, draws a Weapon or Spell Focus, or picks an item up.
 - Parry, Brace and other "you're attacked" Reactions, and Spell Duel, are now asked before the result is known: the windows open while the dice roll, and the card's numbers are blurred for players until everyone has answered.
