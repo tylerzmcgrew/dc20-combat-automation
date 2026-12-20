@@ -111,11 +111,11 @@ function render() {
     const pay = affordability(d.costs, values, d.charges, { noAP });
     const reasons = reasonsFor(d, pay, turn, tab);
     return `<button type="button" class="cell ${reasons.length ? "unavailable" : ""}" data-item-id="${d.id}"
-      data-tooltip="${esc(tooltip(d, reasons))}" data-tooltip-direction="UP">
+      data-tooltip="${esc(tooltip(d, reasons))}" data-tooltip-direction="UP" data-tooltip-class="dc20ca-tip">
       <img src="${esc(d.img)}" alt="">${d.costs.ap ? `<span class="ap">${d.costs.ap}</span>` : ""}
       ${i < 10 ? `<span class="key">${KEYS[i]}</span>` : ""}</button>`;
   }).join("");
-  const filler = Array.from({ length: Math.max(0, 16 - list.length) }, () => `<span class="cell empty"></span>`).join("");
+  const filler = Array.from({ length: Math.max(0, 20 - list.length) }, () => `<span class="cell empty"></span>`).join("");
 
   const combat = game.combat?.started ? game.combat : null;
   const current = combat?.combatant;

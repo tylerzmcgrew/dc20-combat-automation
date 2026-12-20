@@ -95,6 +95,10 @@
       "movePreview": {
         "name": "Movement preview",
         "hint": "In combat, colour your planned path: green while your Move Points cover it, yellow where it costs AP, red where you can't pay; and warn who would get an Opportunity Attack. This computer only."
+      },
+      "hudSize": {
+        "name": "HUD size (%)",
+        "hint": "Size of the action bar, initiative strip and party portraits. They already grow and shrink with the window, like DAS (full size at 1920×1080); this scales them further. This computer only."
       }
     },
     "Summary": "<strong>{name}</strong> applied:",

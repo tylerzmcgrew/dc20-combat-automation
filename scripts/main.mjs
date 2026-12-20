@@ -10,12 +10,13 @@ import { initStrip, refreshStrip } from "./foundry/strip.mjs";
 import { initFloat } from "./foundry/float.mjs";
 import { initPath } from "./foundry/path.mjs";
 import { initDurations } from "./foundry/durations.mjs";
+import { initScale, applyScale } from "./foundry/ui-scale.mjs";
 import { isActive, CAROUSEL } from "./foundry/compat.mjs";
 import * as dc20 from "./foundry/dc20.mjs";
 
 Hooks.once("init", () => {
   registerSettings();
-  game.modules.get(MODULE_ID).api = { rules, dc20, refreshHud, refreshStrip };
+  game.modules.get(MODULE_ID).api = { rules, dc20, refreshHud, refreshStrip, applyScale };
 });
 
 Hooks.once("ready", () => {
@@ -35,6 +36,7 @@ Hooks.once("ready", () => {
   initStrip();
   initFloat();
   initPath();
+  initScale();
   initDurations();
   // Carousel Combat Tracker's portraits sit where the targeting banner would: move it down.
   document.body.classList.toggle("dc20ca-carousel", isActive(CAROUSEL));

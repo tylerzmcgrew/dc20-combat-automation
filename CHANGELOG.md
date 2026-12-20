@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Bigger HUD, sized like DAS: full size at 1920×1080 (160 px portrait, 52 px slots, 128 px End Turn, larger turn cards and party portraits), scaled to the window, never below 60%. New "HUD size" setting (per computer). Action bar has 10 slots per row; tooltips grow with it.
+
 ## 0.1.0 (2026-12-19)
 - First version: automatic damage, healing, Save requests, conditions and effects from roll cards; Reaction prompts (Opportunity Attack, Spell Duel, Parry, Brace, Side Step, Protect, Endure, Absorb Elements and similar); one Sustained effect outside combat.
 - Reaction timing: moves are held for Opportunity Attacks (with an attack picker), Spell Duel opens pre-filled and stops the spell's results, and a card's results wait for Reactions and are worked out again if one was used.

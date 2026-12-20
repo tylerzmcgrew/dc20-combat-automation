@@ -21,6 +21,8 @@ export function registerSettings() {
   world("hitChance", String, "all", { choices: { all: "DC20CA.Choice.all", gm: "DC20CA.Choice.gm", off: "DC20CA.Choice.hide" } });
   const client = (key, def, extra = {}) => world(key, Boolean, def, { scope: "client", ...extra });
   const refresh = () => game.modules.get(MODULE_ID).api?.refreshHud?.();
+  world("hudSize", Number, 100, { scope: "client", range: { min: 50, max: 150, step: 5 },
+    onChange: () => game.modules.get(MODULE_ID).api?.applyScale?.() });
   client("actionBar", true, { onChange: refresh });
   client("hideHotbar", true, { onChange: refresh });
   client("targetingMode", true);
