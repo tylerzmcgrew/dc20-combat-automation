@@ -3,3 +3,5 @@
 .dc20ca-prompt p { margin: 0; }
 .dc20ca-summary { margin: 0; font-size: var(--font-size-13, 13px); }
 .dc20ca-summary i { opacity: 0.7; margin-right: 4px; }
+.dc20ca-attack { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.dc20ca-attack select { flex: 1; }

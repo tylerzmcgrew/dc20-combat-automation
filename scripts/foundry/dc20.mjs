@@ -165,6 +165,20 @@ export function reactionItems(actor) {
   return (actor?.items ?? []).filter(i => i.system?.isReaction).map(item => ({ item, key: item.system.itemKey, text: item.system.description ?? "" }));
 }
 
+/**
+ * Melee attacks the actor could make for an Opportunity Attack, best first: equipped melee weapons,
+ * other melee weapons (Unarmed Strike), monster attack features, then the basic Attack action.
+ * @returns {{id:string, name:string}[]}
+ */
+export function meleeAttackOptions(actor) {
+  const isAttack = i => ["weapon", "feature", "basicAction"].includes(i.type)
+    && i.system?.actionType === "attack" && (i.system?.attackFormula?.checkType ?? "attack") === "attack";
+  const isMelee = i => i.type === "weapon" ? i.system?.weaponType === "melee" : !Number(i.system?.range?.normal);
+  const rank = i => i.type === "weapon" ? (i.system?.statuses?.equipped ? 0 : 1) : i.type === "basicAction" ? 3 : 2;
+  return (actor?.items ?? []).filter(i => isAttack(i) && isMelee(i))
+    .sort((a, b) => rank(a) - rank(b)).map(i => ({ id: i.id, name: i.name }));
+}
+
 /** Melee reach bonus from wielded weapons with the Reach property, plus global melee range bonuses. */
 export function reachBonusOf(actor) {
   let weaponReach = 0;
