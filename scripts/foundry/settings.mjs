@@ -18,6 +18,8 @@ export function registerSettings() {
   world("reactionQuickRoll", Boolean, true);
   world("oneSustainOutOfCombat", Boolean, true);
   world("endExpiredEffects", Boolean, true);
+  world("enemyHealth", String, "tiers", { choices: { exact: "DC20CA.Choice.exact", tiers: "DC20CA.Choice.tiers", none: "DC20CA.Choice.none" },
+    onChange: () => game.modules.get(MODULE_ID).api?.refreshStrip?.() });
   world("hitChance", String, "all", { choices: { all: "DC20CA.Choice.all", gm: "DC20CA.Choice.gm", off: "DC20CA.Choice.hide" } });
   const client = (key, def, extra = {}) => world(key, Boolean, def, { scope: "client", ...extra });
   const refresh = () => game.modules.get(MODULE_ID).api?.refreshHud?.();
@@ -26,6 +28,9 @@ export function registerSettings() {
   client("actionBar", true, { onChange: refresh });
   client("hideHotbar", true, { onChange: refresh });
   client("basicActionsRow", true, { onChange: refresh });
+  world("barFade", Number, 60, { scope: "client", range: { min: 10, max: 100, step: 5 }, onChange: refresh });
+  client("turnFocus", true);
+  world("gmTurnFocus", String, "npc", { scope: "client", choices: { never: "DC20CA.Choice.never", npc: "DC20CA.Choice.npc", everyTurn: "DC20CA.Choice.everyTurn" } });
   client("targetingMode", true);
   client("clickToAttack", true);
   client("mouseQuickRoll", false);

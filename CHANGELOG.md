@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Your turn: your token is selected and the view centres on it (GM: NPC turns by default; settings "Jump to my token on my turn" and "GM: jump to the token whose turn it is").
+- Creature Health for players on the turn order strip shown as DC20's state (Hurt, Bloodied, Well-Bloodied, Down) by default; GM setting for exact numbers or nothing.
+- Right-click a portrait (bar, party, strip) to damage or heal, using DC20's own damage and healing.
+- Action bar fades to a set opacity when not hovered (setting, default 60%), fully visible on your turn.
+
 ## 0.1.3 (2026-12-20)
 - Basic actions block beside the action bar, on every tab: Dodge, Disengage, Hide, Help, Grapple, Shove, Disarm, Object (Alt-click for Full Dodge / Full Disengage). Setting "Basic actions on the bar" (per computer).
 - Hide and Search no longer ask you to pick a target first.

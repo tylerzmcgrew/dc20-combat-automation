@@ -7,6 +7,8 @@ import { t } from "../constants.mjs";
 import { setting } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
 import { isActive, CAROUSEL } from "./compat.mjs";
+import { healthTier } from "../rules/index.mjs";
+import { adjustHP } from "./hp-adjust.mjs";
 
 let strip = null;
 let party = null;
@@ -15,7 +17,14 @@ const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 const side = tokenDoc => ({ 1: "friendly", 0: "neutral", [-1]: "hostile", [-2]: "secret" })[tokenDoc?.disposition] ?? "neutral";
 
 /** Players see exact Health for creatures they own or friendly ones; the GM sees everything. */
-const seesHP = actor => game.user.isGM || actor?.isOwner || actor?.hasPlayerOwner;
+const seesHP = actor => game.user.isGM || actor?.isOwner || actor?.hasPlayerOwner || setting("enemyHealth") === "exact";
+
+/** What a player sees of a creature's Health they can't see exactly: its DC20 state, or nothing. */
+function tierOf(actor) {
+  if (!actor || seesHP(actor) || setting("enemyHealth") !== "tiers") return null;
+  const hp = dc20.resourcesOf(actor).health;
+  return healthTier(hp.value, hp.max);
+}
 
 function hpBar(actor) {
   const hp = dc20.resourcesOf(actor).health;
@@ -36,8 +45,10 @@ function renderStrip() {
     const active = c.id === combat.combatant?.id;
     const tokenDoc = c.token;
     const dead = isDefeated(c);
-    return `<a class="card ${side(tokenDoc)} ${active ? "active" : ""} ${dead ? "dead" : ""} ${c.hidden ? "hidden-c" : ""}"
-      data-combatant-id="${c.id}" data-tooltip="${esc(c.name)}">
+    const tier = tierOf(c.actor);
+    const tip = tier ? `${esc(c.name)}<br>${t(`Tier.${tier}`)}` : esc(c.name);
+    return `<a class="card ${side(tokenDoc)} ${active ? "active" : ""} ${dead ? "dead" : ""} ${c.hidden ? "hidden-c" : ""} ${tier ? `tier-${tier}` : ""}"
+      data-combatant-id="${c.id}" data-tooltip="${tip}" ${["bloodied", "wellBloodied"].includes(tier) ? `data-tier-label="${t(`Tier.${tier}`)}"` : ""}>
       <img src="${esc(tokenDoc?.texture?.src ?? c.img)}" alt="">
       ${dead ? `<i class="fa-solid fa-skull"></i>` : ""}
       ${c.initiative != null ? `<span class="init">${c.initiative}</span>` : ""}
@@ -109,8 +120,17 @@ export function initStrip() {
   document.getElementById("interface")?.append(strip, party) ?? document.body.append(strip, party);
   strip.addEventListener("click", onStripClick);
   party.addEventListener("click", onPartyClick);
+  // Right-click a portrait: damage or heal it (the GM any, players their own).
+  strip.addEventListener("contextmenu", ev => {
+    const c = game.combat?.combatants.get(ev.target.closest("[data-combatant-id]")?.dataset.combatantId);
+    if (c?.actor?.isOwner) { ev.preventDefault(); adjustHP(c.actor, c.name); }
+  });
+  party.addEventListener("contextmenu", ev => {
+    const tk = canvas.tokens.get(ev.target.closest("[data-token-id]")?.dataset.tokenId);
+    if (tk?.actor?.isOwner) { ev.preventDefault(); adjustHP(tk.actor, tk.name); }
+  });
   for (const h of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant",
-    "updateActor", "canvasReady", "controlToken", "createToken", "deleteToken", "updateToken"]) Hooks.on(h, rerender);
+    "updateActor", "createActiveEffect", "deleteActiveEffect", "canvasReady", "controlToken", "createToken", "deleteToken", "updateToken"]) Hooks.on(h, rerender);
   rerender();
 }
 

@@ -5,7 +5,13 @@
       "off": "Off (use the card's buttons)",
       "all": "Everyone",
       "gm": "GM only",
-      "hide": "Nobody"
+      "hide": "Nobody",
+      "exact": "Exact numbers",
+      "tiers": "State only (Hurt, Bloodied, Well-Bloodied, Down)",
+      "none": "Nothing",
+      "never": "Never",
+      "npc": "NPC turns",
+      "everyTurn": "Every turn"
     },
     "Setting": {
       "autoApply": {
@@ -103,6 +109,22 @@
       "basicActionsRow": {
         "name": "Basic actions on the bar",
         "hint": "Show Dodge, Disengage, Hide, Help, Grapple, Shove, Disarm and Object beside the action bar on every tab (Alt-click Dodge or Disengage for the Full version)."
+      },
+      "enemyHealth": {
+        "name": "Creature Health shown to players",
+        "hint": "What players see on the turn order strip of creatures they don't own: exact numbers, DC20's state (Unhurt, Hurt, Bloodied, Well-Bloodied, Down) as a red veil and in the tooltip, or nothing."
+      },
+      "barFade": {
+        "name": "Action bar opacity when not hovered (%)",
+        "hint": "The action bar fades to this while the mouse is elsewhere, and is fully visible on your own turn."
+      },
+      "turnFocus": {
+        "name": "Jump to my token on my turn",
+        "hint": "When your character's turn starts, its token is selected and the view centres on it."
+      },
+      "gmTurnFocus": {
+        "name": "GM: jump to the token whose turn it is",
+        "hint": "On the GM's screen, when a turn starts: select that token and centre the view on it, for NPC turns, every turn, or never."
       }
     },
     "Summary": "<strong>{name}</strong> applied:",
@@ -211,6 +233,21 @@
     "WithOptions": "Roll window",
     "WithOptionsHint": "Use it through DC20's roll window, to spend more AP (ADV) or SP (Maneuvers, enhancements) on it.",
     "BasicActions": "Basic actions",
-    "AltFull": "Alt-click: {name} ({ap} AP)"
+    "AltFull": "Alt-click: {name} ({ap} AP)",
+    "Tier": {
+      "unhurt": "Unhurt",
+      "hurt": "Hurt",
+      "bloodied": "Bloodied",
+      "wellBloodied": "Well-Bloodied",
+      "down": "Down"
+    },
+    "HPAdjustHint": "Right-click: damage or heal",
+    "HPAdjust": {
+      "Title": "Damage or heal {name}",
+      "Amount": "Amount",
+      "Damage": "Damage",
+      "Heal": "Heal",
+      "Hint": "Damage goes through Temp HP first; healing stops at max HP (DC20's own rules)."
+    }
   }
 }

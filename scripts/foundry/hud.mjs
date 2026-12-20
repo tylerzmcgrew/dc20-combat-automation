@@ -12,6 +12,7 @@ import * as dc20 from "./dc20.mjs";
 import { useItem, isTargeting } from "./targeting.mjs";
 import { isActive, TOKEN_IMPROVEMENTS } from "./compat.mjs";
 import { applyScale } from "./ui-scale.mjs";
+import { adjustHP } from "./hp-adjust.mjs";
 
 const TABS = ["attacks", "spells", "maneuvers", "actions", "features", "items", "reactions"];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
@@ -95,10 +96,13 @@ function render() {
   if (!show) return;
 
   const actor = token.actor;
+  // Fades when the mouse is elsewhere, but never on your own turn.
+  el.style.setProperty("--dc20ca-fade", String((Number(setting("barFade")) || 100) / 100));
   const res = dc20.resourcesOf(actor);
   const values = Object.fromEntries(Object.entries(res).map(([k, v]) => [k, v.value]));
   const noAP = dc20.cannotSpendAP(actor);
   const turn = isTokensTurn(token);
+  el.classList.toggle("my-turn", !!turn);
   const g = groups(actor);
   const available = TABS.filter(k => g[k].length);
   let tab = lastTab.get(actor.id);
@@ -145,7 +149,7 @@ function render() {
   }
 
   el.innerHTML = `
-    <div class="portrait" style="--hp:${hpPct}" data-tooltip="${t("HP")} ${hp.value}/${hp.max}">
+    <div class="portrait" style="--hp:${hpPct}" data-tooltip="${t("HP")} ${hp.value}/${hp.max}<br><em>${t("HPAdjustHint")}</em>">
       <img src="${esc(token.document.texture.src)}" alt=""><span class="hp">${hp.value}/${hp.max}</span>
       <span class="name">${esc(token.name)}</span>
     </div>
@@ -186,6 +190,7 @@ function onClick(ev) {
 }
 
 function onContext(ev) {
+  if (ev.target.closest(".portrait") && token) { ev.preventDefault(); return adjustHP(token.actor, token.name); }
   const cell = ev.target.closest("[data-item-id]");
   if (!cell || !token) return;
   ev.preventDefault();

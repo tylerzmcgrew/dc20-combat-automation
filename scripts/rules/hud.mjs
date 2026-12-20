@@ -87,3 +87,16 @@ export function hudTab({ type, actionType = "", isReaction = false, hasCost = fa
   if (type === "feature") return actionType === "attack" ? "attacks" : "features";
   return actionType ? "items" : null;
 }
+
+/**
+ * How hurt a creature looks, by DC20's own thresholds: Bloodied at half HP or less, Well-Bloodied at
+ * a quarter or less (both rounded up, as dc20rpg does), Down at 0.
+ */
+export function healthTier(value, max) {
+  if (!(max > 0)) return "unhurt";
+  if (value <= 0) return "down";
+  if (value <= Math.ceil(max / 4)) return "wellBloodied";
+  if (value <= Math.ceil(max / 2)) return "bloodied";
+  if (value < max) return "hurt";
+  return "unhurt";
+}

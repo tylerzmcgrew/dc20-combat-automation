@@ -57,3 +57,17 @@ test("targets needed and bar tabs", () => {
   assert.equal(hudTab({ type: "feature", actionType: "other", hasCost: true }), "features");
   assert.equal(hudTab({ type: "spell", actionType: "attack", hasCost: true }), "spells");
 });
+
+test("health tier follows DC20's Bloodied and Well-Bloodied thresholds", async () => {
+  const { healthTier } = await import("../scripts/rules/index.mjs");
+  assert.equal(healthTier(10, 10), "unhurt");
+  assert.equal(healthTier(9, 10), "hurt");
+  assert.equal(healthTier(6, 10), "hurt");
+  assert.equal(healthTier(5, 10), "bloodied");   // half
+  assert.equal(healthTier(6, 9), "hurt");        // ceil(9/2) = 5
+  assert.equal(healthTier(5, 9), "bloodied");
+  assert.equal(healthTier(3, 10), "wellBloodied"); // ceil(10/4) = 3
+  assert.equal(healthTier(0, 10), "down");
+  assert.equal(healthTier(-2, 10), "down");
+  assert.equal(healthTier(5, 0), "unhurt");
+});
