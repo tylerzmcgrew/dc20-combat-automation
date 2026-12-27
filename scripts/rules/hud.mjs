@@ -115,6 +115,17 @@ export function hudTab({ type, actionType = "", isReaction = false, hasCost = fa
 }
 
 /**
+ * Swap weapon sets: what to put away, what to take out, and the sets as they are remembered after.
+ * The set in hand (`active`) is remembered as what is really held; pass null to keep `sets` as given.
+ * Something in both sets stays in hand; things no longer owned are forgotten.
+ */
+export function swapPlan({ sets, active = null, to, held = [], owned = [] }) {
+  const have = new Set(owned);
+  const next = sets.map((ids, i) => [...new Set(i === active ? held : ids)].filter(id => have.has(id)));
+  return { off: held.filter(id => !next[to].includes(id)), on: next[to].filter(id => !held.includes(id)), sets: next };
+}
+
+/**
  * How hurt a creature looks, by DC20's own thresholds: Bloodied at half HP or less, Well-Bloodied at
  * a quarter or less (both rounded up, as dc20rpg does), Down at 0.
  */

@@ -1,11 +1,11 @@
 import { MODULE_ID, log } from "./constants.mjs";
 import * as rules from "./rules/index.mjs";
-import { registerSettings } from "./foundry/settings.mjs";
+import { registerSettings, registerKeys } from "./foundry/settings.mjs";
 import { initAutoApply } from "./foundry/auto-apply.mjs";
 import { initReactions } from "./foundry/reactions.mjs";
 import { initSustain } from "./foundry/sustain.mjs";
 import { initTargeting } from "./foundry/targeting.mjs";
-import { initHud, refreshHud } from "./foundry/hud.mjs";
+import { initHud, refreshHud, swapSet } from "./foundry/hud.mjs";
 import { initStrip, refreshStrip } from "./foundry/strip.mjs";
 import { initFloat } from "./foundry/float.mjs";
 import { initPath } from "./foundry/path.mjs";
@@ -17,7 +17,8 @@ import * as dc20 from "./foundry/dc20.mjs";
 
 Hooks.once("init", () => {
   registerSettings();
-  game.modules.get(MODULE_ID).api = { rules, dc20, refreshHud, refreshStrip, applyScale };
+  registerKeys();
+  game.modules.get(MODULE_ID).api = { rules, dc20, refreshHud, refreshStrip, applyScale, swapSet };
 });
 
 Hooks.once("ready", () => {

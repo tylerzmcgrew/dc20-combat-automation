@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Weapon sets: two sets of Weapons, Shields and Spell Focuses beside the action bar for characters. Click the other set or press X to swap, right-click to choose what is in each. Setting "Weapon sets on the bar" (per computer).
 - The hit chance on hover now counts Flanking (+2), Half and 3/4 Cover (-2 / -5), Close Quarters, Unwieldy and the Multiple Check Penalty, by DC20's own rules, and names what applies.
 
 ## 0.1.4 (2026-12-20)

@@ -13,6 +13,7 @@ import { useItem, isTargeting } from "./targeting.mjs";
 import { isActive, TOKEN_IMPROVEMENTS } from "./compat.mjs";
 import { applyScale } from "./ui-scale.mjs";
 import { adjustHP } from "./hp-adjust.mjs";
+import { weaponSetsOf, swapTo, editSets } from "./weapon-sets.mjs";
 
 const TABS = ["attacks", "spells", "maneuvers", "actions", "features", "items", "reactions"];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
@@ -87,6 +88,29 @@ function pips(value, max) {
   return html;
 }
 
+function setsHtml(actor) {
+  const s = setting("weaponSets") ? weaponSetsOf(actor) : null;
+  if (!s) return "";
+  return `<div class="sets" aria-label="${t("Sets.Label")}">${s.lists.map((list, n) => {
+    const names = list.map(i => esc(i.name)).join(", ") || t("Sets.Empty");
+    const tip = [`<strong>${t("Sets.Set", { n: n + 1 })}</strong>${n === s.active ? ` · ${t("Sets.InHand")}` : ""}`, names,
+      `<em class="dc20ca-hint">${t(n === s.active || !list.length ? "Sets.HintEdit" : "Sets.HintSwap")}</em>`].join("<br>");
+    return `<button type="button" class="set ${n === s.active ? "active" : ""}" data-set="${n}" aria-pressed="${n === s.active}"
+      data-tooltip="${esc(tip)}" data-tooltip-direction="UP" data-tooltip-class="dc20ca-tip">
+      ${list.slice(0, 2).map(i => `<img src="${esc(i.img)}" alt="">`).join("") || `<i class="fa-solid fa-plus"></i>`}<span class="n">${n ? "II" : "I"}</span></button>`;
+  }).join("")}</div>`;
+}
+
+/** Swap to the other weapon set (or the one clicked), on your own turn like any other action. */
+export function swapSet(to = null) {
+  if (!token || !setting("weaponSets")) return;
+  if (isTokensTurn(token) === false && !game.user.isGM) return ui.notifications.warn(t("NotYourTurn"));
+  // The set lights up at once; the bar is drawn again as the items change hands.
+  const buttons = [...el.querySelectorAll(".set")], pick = to ?? buttons.findIndex(b => !b.classList.contains("active"));
+  if (buttons[pick]?.querySelector("img")) for (const [n, b] of buttons.entries()) b.classList.toggle("active", n === pick);
+  return Promise.resolve(swapTo(token.actor, to)).finally(rerender);
+}
+
 function render() {
   token = currentToken();
   if (!el) return;
@@ -158,7 +182,7 @@ function render() {
         <span class="aps ${noAP ? "blocked" : ""}" data-tooltip="${t("AP")} ${res.ap.value}/${res.ap.max}${noAP ? ` · ${t("NoAP")}` : ""}">${pips(res.ap.value, res.ap.max)}</span>
         ${chips}
       </div>
-      <div class="row"><div class="grid">${cells}${filler}</div>${basics ? `<div class="basics" aria-label="${t("BasicActions")}">${basics}</div>` : ""}</div>
+      <div class="row">${setsHtml(actor)}<div class="grid">${cells}${filler}</div>${basics ? `<div class="basics" aria-label="${t("BasicActions")}">${basics}</div>` : ""}</div>
       <nav class="tabs">${available.map(k => `<a data-tab="${k}" class="${k === tab ? "active" : ""}">${t(`Tab.${k}`)}</a>`).join("")}</nav>
     </div>
     ${turnBtn}`;
@@ -182,6 +206,8 @@ function onClick(ev) {
   const tabEl = ev.target.closest("[data-tab]");
   if (tabEl && token) { lastTab.set(token.actor.id, tabEl.dataset.tab); return render(); }
   if (ev.target.closest("[data-action=endTurn]")) return game.combat?.nextTurn();
+  const set = ev.target.closest("[data-set]");
+  if (set) return swapSet(Number(set.dataset.set));
   const cell = ev.target.closest("[data-item-id]");
   if (!cell) return;
   // Alt-click on Dodge / Disengage takes the Full version.
@@ -191,6 +217,7 @@ function onClick(ev) {
 
 function onContext(ev) {
   if (ev.target.closest(".portrait") && token) { ev.preventDefault(); return adjustHP(token.actor, token.name); }
+  if (ev.target.closest("[data-set]") && token) { ev.preventDefault(); return editSets(token.actor); }
   const cell = ev.target.closest("[data-item-id]");
   if (!cell || !token) return;
   ev.preventDefault();

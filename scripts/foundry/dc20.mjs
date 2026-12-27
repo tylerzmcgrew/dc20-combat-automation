@@ -382,3 +382,36 @@ export function isWeaponOrFocus(item) {
 export function isPhysicalItem(item) {
   return ["weapon", "equipment", "spellFocus", "consumable", "loot"].includes(item?.type);
 }
+
+// ------------------------------------------------------------------ in hand
+
+/** Everything held in a hand: Weapons, Shields, Spell Focuses (not natural weapons or Unarmed Strikes). */
+export function handItemsOf(actor) {
+  return actor.items.filter(i => {
+    const s = i.system ?? {};
+    if (i.type === "weapon") return !(s.unarmedStrike || s.naturalWeapon || s.itemKey === "unarmedStrike");
+    return i.type === "spellFocus" || (i.type === "equipment" && ["lshield", "hshield"].includes(s.equipmentType));
+  });
+}
+
+export const weaponSlotCount = actor => Object.keys(actor.equipmentSlots?.weapon?.slots ?? {}).length || 2;
+
+/**
+ * Equip or unequip through dc20rpg. An item marked equipped that isn't really in its slot is only unmarked:
+ * dc20rpg would empty the slot of whatever is there instead, or never finish when no slot is named.
+ */
+export async function setEquipped(item, on, slot = null) {
+  const st = item.system.statuses ?? {}, link = st.slotLink ?? {};
+  if (!!st.equipped === on) return;
+  const inSlot = item.actor?.equipmentSlots?.[link.category]?.slots?.[link.key]?.itemId === item.id;
+  if (!on && !inSlot && (link.key || link.predefined)) {
+    return item.update({ "system.statuses.equipped": false, "system.statuses.slotLink.category": "", "system.statuses.slotLink.key": "" });
+  }
+  return item.equip(on ? { forceEquip: true, ...(slot ? { slot } : {}) } : { forceUneqip: true });
+}
+
+/** The weapon slots nothing is really in, main hand first. */
+export function freeWeaponSlots(actor) {
+  return Object.values(actor.equipmentSlots?.weapon?.slots ?? {}).filter(s => !actor.items.get(s.itemId))
+    .sort((a, b) => (b.key === "mainHand") - (a.key === "mainHand")).map(s => ({ category: "weapon", key: s.key }));
+}

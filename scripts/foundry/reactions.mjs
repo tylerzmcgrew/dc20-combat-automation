@@ -46,6 +46,10 @@ export function initReactions() {
   // Drawing a Weapon or Spell Focus, picking an item up: Opportunity Attack triggers.
   Hooks.on("updateItem", (item, changes) => {
     if (foundry.utils.getProperty(changes, "system.statuses.equipped") !== true || !dc20.isWeaponOrFocus(item)) return;
+    // Two items taken out together (a weapon set) are one draw.
+    const last = drew.get(item.parent?.uuid) ?? 0;
+    drew.set(item.parent?.uuid, Date.now());
+    if (Date.now() - last < 2000) return;
     provoke(provokerToken(item.parent), "draw");
   });
   Hooks.on("createItem", (item, options, userId) => {
@@ -245,6 +249,8 @@ function provoke(token, why) {
   const event = { kind: "leavesMelee", id: `provoke:${token.id}:${foundry.utils.randomID()}`, sourceId: token.id, subjectIds: [] };
   run(event, { sourceName: token.name, leftMeleeOf: new Set(near), provoke: why });
 }
+
+const drew = new Map();   // actor uuid -> when it last drew something
 
 function provokerToken(actor) {
   const combat = game.combat;

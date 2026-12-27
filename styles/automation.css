@@ -169,3 +169,16 @@ body.dc20ca-carousel .dc20ca-banner, body.dc20ca-carousel #dc20ca-awaiting { top
 .dc20ca-hp-adjust .amount { display: flex; gap: 8px; align-items: center; }
 .dc20ca-hp-adjust .amount input { flex: 1; font-size: 18px; text-align: center; }
 .dc20ca-hp-adjust .hint { font-size: 12px; opacity: 0.75; margin: 6px 0 0; }
+/* Weapon sets */
+#dc20ca-bar .sets { display: grid; grid-template-rows: 1fr 1fr; gap: 4px; padding: 6px; background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-gold-dim);
+  border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+#dc20ca-bar .set { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; width: 72px; height: 52px; margin: 0; padding: 2px;
+  border: 1px solid #3a2e1e; border-radius: 4px; background: rgba(12, 6, 5, 0.82); color: var(--dc20ca-text); cursor: pointer; opacity: 0.65; }
+#dc20ca-bar .set img { flex: 0 1 46px; min-width: 0; height: 46px; object-fit: contain; border: none; }
+#dc20ca-bar .set.active { opacity: 1; border-color: var(--dc20ca-gold); box-shadow: 0 0 6px var(--dc20ca-gold-dim); }
+#dc20ca-bar .set:hover, #dc20ca-bar .set:focus-visible { opacity: 1; border-color: #ffd27a; box-shadow: 0 0 6px #ffd27a; }
+#dc20ca-bar .set .n { position: absolute; left: 3px; bottom: 1px; font-size: 13px; font-weight: bold; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.dc20ca-sets table { margin: 0; } .dc20ca-sets th { text-align: left; } .dc20ca-sets thead th, .dc20ca-sets td { text-align: center; width: 70px; }
+.dc20ca-sets thead th:first-child { width: auto; } .dc20ca-sets img { width: 28px; height: 28px; object-fit: contain; border: none; vertical-align: middle; }
+.dc20ca-sets tbody th { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.dc20ca-sets input[type="checkbox"]:not(:checked) { --checkbox-background-color: #cbb48a; opacity: 1; }

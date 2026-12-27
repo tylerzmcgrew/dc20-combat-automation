@@ -28,6 +28,7 @@ export function registerSettings() {
   client("actionBar", true, { onChange: refresh });
   client("hideHotbar", true, { onChange: refresh });
   client("basicActionsRow", true, { onChange: refresh });
+  client("weaponSets", true, { onChange: refresh });
   world("barFade", Number, 60, { scope: "client", range: { min: 10, max: 100, step: 5 }, onChange: refresh });
   client("turnFocus", true);
   world("gmTurnFocus", String, "npc", { scope: "client", choices: { never: "DC20CA.Choice.never", npc: "DC20CA.Choice.npc", everyTurn: "DC20CA.Choice.everyTurn" } });
@@ -39,6 +40,13 @@ export function registerSettings() {
   client("floatingText", true);
   client("movePreview", true);
   client("releaseTargets", true);
+}
+
+export function registerKeys() {
+  game.keybindings.register(MODULE_ID, "swapWeapons", {
+    name: "DC20CA.Sets.Key", hint: "DC20CA.Sets.KeyHint", editable: [{ key: "KeyX" }],
+    onDown: () => { game.modules.get(MODULE_ID).api?.swapSet?.(); return true; }
+  });
 }
 
 export const setting = key => game.settings.get(MODULE_ID, key);

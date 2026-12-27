@@ -106,6 +106,10 @@
         "name": "HUD size (%)",
         "hint": "Size of the action bar, initiative strip and party portraits. They already grow and shrink with the window, like DAS (full size at 1920×1080); this scales them further. This computer only."
       },
+      "weaponSets": {
+        "name": "Weapon sets on the bar",
+        "hint": "Show two weapon sets beside the action bar for characters with two or more Weapons, Shields or Spell Focuses. Click the other set (or press X) to swap; right-click to choose what is in each. This computer only."
+      },
       "basicActionsRow": {
         "name": "Basic actions on the bar",
         "hint": "Show Dodge, Disengage, Hide, Help, Grapple, Shove, Disarm and Object beside the action bar on every tab (Alt-click Dodge or Disengage for the Full version)."
@@ -241,6 +245,19 @@
     "EffectEnded": "{effect} ended on {name} (its time is up).",
     "WithOptions": "Roll window",
     "WithOptionsHint": "Use it through DC20's roll window, to spend more AP (ADV) or SP (Maneuvers, enhancements) on it.",
+    "Sets": {
+      "Label": "Weapon sets",
+      "Set": "Set {n}",
+      "InHand": "in hand",
+      "Empty": "Empty",
+      "HintSwap": "Click or X: swap to this set. Right-click: choose what is in each set.",
+      "HintEdit": "Click: choose what is in each set.",
+      "Title": "Weapon sets: {name}",
+      "Save": "Save",
+      "TooMany": "You have {max} weapon slots, so a set can hold {max} items at most.",
+      "Key": "Swap weapon set",
+      "KeyHint": "Put away what the selected character holds and take out their other weapon set."
+    },
     "BasicActions": "Basic actions",
     "AltFull": "Alt-click: {name} ({ap} AP)",
     "Tier": {

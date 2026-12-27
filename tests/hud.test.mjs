@@ -99,3 +99,14 @@ test("cover, Close Quarters, Unwieldy and the Multiple Check Penalty", () => {
   assert.deepEqual(keys({ attacker, target: at("t", 1, 0), unwieldy: true }), ["unwieldy"]);
   assert.deepEqual(positionMods({ attacker, target, penalties: 2 }), [{ key: "multipleChecks", dis: 2 }]);
 });
+
+test("weapon sets: swapping remembers what is held, keeps shared items, forgets lost ones", async () => {
+  const { swapPlan } = await import("../scripts/rules/index.mjs");
+  assert.deepEqual(swapPlan({ sets: [["old"], ["bow"]], active: 0, to: 1, held: ["sword", "shield"], owned: ["sword", "shield", "bow"] }),
+    { off: ["sword", "shield"], on: ["bow"], sets: [["sword", "shield"], ["bow"]] });
+  assert.deepEqual(swapPlan({ sets: [[], ["axe", "shield", "gone"]], active: 0, to: 1, held: ["sword", "shield"], owned: ["sword", "shield", "axe"] }),
+    { off: ["sword"], on: ["axe"], sets: [["sword", "shield"], ["axe", "shield"]] });
+  // Edited in the picker: the set in hand becomes what was ticked.
+  assert.deepEqual(swapPlan({ sets: [["axe"], ["bow"]], to: 0, held: ["sword"], owned: ["sword", "axe", "bow"] }),
+    { off: ["sword"], on: ["axe"], sets: [["axe"], ["bow"]] });
+});
