@@ -180,3 +180,16 @@ export function healthTier(value, max) {
   if (value < max) return "hurt";
   return "unhurt";
 }
+
+/** The Custom tab's list with an action added at the end, or taken off when it is there. Ids of items that are gone are dropped. */
+export function toggleFavorite(list, id, existing) {
+  const kept = (Array.isArray(list) ? list : []).filter((x, i, all) => existing.has(x) && all.indexOf(x) === i);
+  const added = !kept.includes(id);
+  return { list: added ? [...kept, id] : kept.filter(x => x !== id), added };
+}
+
+/** The bar's actions that are on the Custom tab, in the order they were added. */
+export function favoritesOf(list, actions) {
+  const byId = new Map(actions.map(a => [a.id, a]));
+  return [...new Set(Array.isArray(list) ? list : [])].map(id => byId.get(id)).filter(Boolean);
+}

@@ -3,10 +3,10 @@
  * and other resources above a two-row grid of actions, pill tabs below, and an End Turn button.
  * Actions you can't take are greyed out with the reason in the tooltip (not enough AP, not your turn...).
  * Click uses the action (targeting first when it needs targets), Shift-click quick-rolls,
- * right-click opens the item, keys 1-0 use the first ten actions of the tab.
+ * right-click opens the item, Shift-right-click puts it on (or takes it off) the Custom tab, keys 1-0 use the first ten actions of the tab.
  */
-import { t } from "../constants.mjs";
-import { affordability, hudTab } from "../rules/index.mjs";
+import { MODULE_ID, t } from "../constants.mjs";
+import { affordability, hudTab, toggleFavorite, favoritesOf } from "../rules/index.mjs";
 import { setting } from "./settings.mjs";
 import * as dc20 from "./dc20.mjs";
 import { useItem, isTargeting } from "./targeting.mjs";
@@ -15,7 +15,7 @@ import { applyScale } from "./ui-scale.mjs";
 import { adjustHP } from "./hp-adjust.mjs";
 import { weaponSetsOf, swapTo, editSets } from "./weapon-sets.mjs";
 
-const TABS = ["attacks", "spells", "maneuvers", "actions", "features", "items", "reactions"];
+const TABS = ["custom", "attacks", "spells", "maneuvers", "actions", "features", "items", "reactions"];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 // The basic actions row: DC20's own basic action items, always on the bar whatever the tab.
 const BASIC = ["dodge", "disengage", "hide", "help", "grapple", "shove", "disarm", "object"];
@@ -24,6 +24,7 @@ const lastTab = new Map();   // actor id -> tab
 let el = null;
 let token = null;
 let shown = [];              // item ids in the current tab, in order
+const FAVORITES = "favorites";   // actor flag: item ids on the Custom tab, in the order they were added
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
@@ -45,9 +46,10 @@ function groups(actor) {
     if (!item.system?.usable) continue;
     const data = dc20.barItemOf(item);
     const tab = hudTab(data);
-    if (tab) out[tab].push({ ...data, item });
+    if (tab) out[tab].push({ ...data, item, tab });
   }
   for (const list of Object.values(out)) list.sort((a, b) => (a.costs.ap - b.costs.ap) || a.name.localeCompare(b.name));
+  out.custom = favoritesOf(actor.getFlag(MODULE_ID, FAVORITES), Object.values(out).flat());
   return out;
 }
 
@@ -131,6 +133,7 @@ function render() {
   const available = TABS.filter(k => g[k].length);
   let tab = lastTab.get(actor.id);
   if (!available.includes(tab)) tab = available[0] ?? "attacks";
+  lastTab.set(actor.id, tab);   // so the first Custom action doesn't pull you off the tab you are on
   const list = g[tab] ?? [];
   shown = list.map(d => d.id);
 
@@ -142,7 +145,7 @@ function render() {
 
   const cells = list.map((d, i) => {
     const pay = affordability(d.costs, values, d.charges, { noAP });
-    const reasons = reasonsFor(d, pay, turn, tab);
+    const reasons = reasonsFor(d, pay, turn, d.tab);
     return `<button type="button" class="cell ${reasons.length ? "unavailable" : ""}" data-item-id="${d.id}"
       data-tooltip="${esc(tooltip(d, reasons))}" data-tooltip-direction="UP" data-tooltip-class="dc20ca-tip">
       <img src="${esc(d.img)}" alt="">${d.costs.ap ? `<span class="ap">${d.costs.ap}</span>` : ""}
@@ -195,7 +198,7 @@ function use(itemId, ev, basic = false) {
   if (!token) return;
   const item = token.actor.items.get(itemId);
   if (!item) return;
-  const tab = basic ? "actions" : lastTab.get(token.actor.id);
+  const tab = basic ? "actions" : hudTab(dc20.barItemOf(item));
   if (isTokensTurn(token) === false && tab !== "reactions" && !game.user.isGM) {
     return ui.notifications.warn(t("NotYourTurn"));
   }
@@ -215,12 +218,20 @@ function onClick(ev) {
   use(id, ev, !!cell.dataset.basic);
 }
 
+/** Puts an action on the character's Custom tab, or takes it off. */
+function favorite(actor, id) {
+  const { list, added } = toggleFavorite(actor.getFlag(MODULE_ID, FAVORITES), id, new Set(actor.items.map(i => i.id)));
+  ui.notifications.info(t(added ? "Custom.Added" : "Custom.Removed", { name: actor.items.get(id)?.name ?? "" }));
+  return actor.setFlag(MODULE_ID, FAVORITES, list);
+}
+
 function onContext(ev) {
   if (ev.target.closest(".portrait") && token) { ev.preventDefault(); return adjustHP(token.actor, token.name); }
   if (ev.target.closest("[data-set]") && token) { ev.preventDefault(); return editSets(token.actor); }
   const cell = ev.target.closest("[data-item-id]");
   if (!cell || !token) return;
   ev.preventDefault();
+  if (ev.shiftKey) return favorite(token.actor, cell.dataset.itemId);
   token.actor.items.get(cell.dataset.itemId)?.sheet.render(true);
 }
 

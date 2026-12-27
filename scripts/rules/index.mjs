@@ -11,3 +11,4 @@ export * from "./resolve.mjs";
 export * from "./geometry.mjs";
 export * from "./hud.mjs";
 export * from "./movement.mjs";
+export * from "./settings-tabs.mjs";

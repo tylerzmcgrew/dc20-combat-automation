@@ -54,6 +54,10 @@
         "name": "Hit chance while targeting",
         "hint": "Who sees the chance to hit next to the cursor while picking a target. The target's PD or AD number is only shown to the GM."
       },
+      "hudTheme": {
+        "name": "HUD colours",
+        "hint": "Colours of the action bar, turn order strip and party portraits, on this computer. AP, Health and warning colours stay the same."
+      },
       "actionBar": {
         "name": "Action bar",
         "hint": "Show the action bar at the bottom of the screen for the token you control (this computer only). With Pazindor's Token Hotbar on, turn this off to use that bar instead."
@@ -193,6 +197,7 @@
     "NoAP": "Can't spend AP right now",
     "NoActions": "Nothing here.",
     "Tab": {
+      "custom": "Custom",
       "attacks": "Attacks",
       "spells": "Spells",
       "maneuvers": "Maneuvers",
@@ -214,7 +219,7 @@
     "Round": "Round {n}",
     "PrevTurn": "Previous turn",
     "NextRound": "Next round",
-    "BarHint": "Shift: quick roll · Right-click: open · 1-0: use",
+    "BarHint": "Shift: quick roll · Right-click: open · Shift + right-click: Custom tab on/off · 1-0: use",
     "VsDefense": "vs {def}",
     "Range": {
       "melee": "Melee {n}",
@@ -279,6 +284,32 @@
       "Damage": "Damage",
       "Heal": "Heal",
       "Hint": "Damage goes through Temp HP first; healing stops at max HP (DC20's own rules)."
+    },
+    "Custom": {
+      "Added": "{name} is on the Custom tab.",
+      "Removed": "{name} is off the Custom tab."
+    },
+    "Theme": {
+      "gold": "Gold",
+      "steel": "Steel",
+      "violet": "Violet",
+      "forest": "Forest",
+      "crimson": "Crimson"
+    },
+    "Settings": {
+      "Title": "DC20 Combat Automation",
+      "Open": "Open settings",
+      "Hint": "Everything about the automation, action bar, targeting and turns, in tabs.",
+      "Save": "Save",
+      "Defaults": "Defaults for this tab",
+      "DefaultsInfo": "Defaults filled in. Press Save to keep them.",
+      "Tab": {
+        "automation": "Automation",
+        "reactions": "Reactions",
+        "bar": "Action bar",
+        "targeting": "Targeting",
+        "turns": "Turns"
+      }
     }
   }
 }

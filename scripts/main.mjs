@@ -1,6 +1,6 @@
 import { MODULE_ID, log } from "./constants.mjs";
 import * as rules from "./rules/index.mjs";
-import { registerSettings, registerKeys } from "./foundry/settings.mjs";
+import { registerSettings, registerKeys, applyTheme } from "./foundry/settings.mjs";
 import { initAutoApply } from "./foundry/auto-apply.mjs";
 import { initReactions } from "./foundry/reactions.mjs";
 import { initSustain } from "./foundry/sustain.mjs";
@@ -34,6 +34,7 @@ Hooks.once("ready", () => {
   initReactions();
   initSustain();
   initTargeting();
+  applyTheme();
   initHud();
   initStrip();
   initFloat();

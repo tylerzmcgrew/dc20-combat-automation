@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { d20Faces, hitChance, rangeBand, affordability, targetsNeeded, hudTab, positionMods, effectMods, plainModifier } from "../scripts/rules/index.mjs";
+import { readFile } from "node:fs/promises";
+import { d20Faces, hitChance, rangeBand, affordability, targetsNeeded, hudTab, positionMods, effectMods, plainModifier, toggleFavorite, favoritesOf, SETTINGS_TABS } from "../scripts/rules/index.mjs";
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 const sum = a => a.reduce((s, x) => s + x, 0);
@@ -140,4 +141,26 @@ test("plain modifiers and automatic results", () => {
   assert.deepEqual(hitChance({ bonus: 0, defense: 12, autoCrit: true }), { hit: 1, crit: 1, heavy: 1, brutal: 0 });
   assert.equal(hitChance({ bonus: 0, defense: 12, autoFail: true }).hit, 0);
   near(hitChance({ bonus: 0, defense: 11, autoFail: true, autoCrit: true }).hit, 0.5);
+});
+
+test("custom tab: an action goes on at the end, comes off again, and gone items are dropped", () => {
+  const has = new Set(["a", "b", "c"]);
+  assert.deepEqual(toggleFavorite(undefined, "b", has), { list: ["b"], added: true });
+  assert.deepEqual(toggleFavorite(["b"], "a", has), { list: ["b", "a"], added: true });
+  assert.deepEqual(toggleFavorite(["b", "a"], "b", has), { list: ["a"], added: false });
+  assert.deepEqual(toggleFavorite(["gone", "a", "a"], "c", has), { list: ["a", "c"], added: true });
+});
+
+test("custom tab: shows its actions in the order added, without ones that aren't on the bar", () => {
+  const bar = [{ id: "a", tab: "attacks" }, { id: "b", tab: "reactions" }, { id: "c", tab: "spells" }];
+  assert.deepEqual(favoritesOf(["b", "x", "a", "b"], bar).map(d => d.id), ["b", "a"]);
+  assert.equal(favoritesOf(["b"], bar)[0].tab, "reactions");
+  assert.deepEqual(favoritesOf(undefined, bar), []);
+});
+
+test("settings window: every setting is on exactly one tab", async () => {
+  const src = await readFile(new URL("../scripts/foundry/settings.mjs", import.meta.url), "utf8");
+  const registered = [...src.matchAll(/^\s+(?:world|client)\("(\w+)"/gm)].map(m => m[1]).sort();
+  const onTabs = Object.values(SETTINGS_TABS).flatMap(tab => tab.keys).sort();
+  assert.deepEqual(onTabs, registered);
 });

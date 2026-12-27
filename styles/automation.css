@@ -4,7 +4,17 @@
 /* Shared palette, DAS-like: dark glass, gold edges. */
 :root { --dc20ca-bg: rgba(18, 12, 10, 0.9); --dc20ca-gold: #c9a45c; --dc20ca-gold-dim: #7d6538; --dc20ca-text: #f2e8d5;
   --dc20ca-ap: #e8c25a; --dc20ca-ok: #3fae4a; --dc20ca-warn: #c08a1a; --dc20ca-ko: #b3232b; --dc20ca-reaction: #d9569b;
-  --dc20ca-friendly: #d8d4cc; --dc20ca-neutral: #d9c46a; --dc20ca-hostile: #b3232b; --dc20ca-active: #36c9d6; }
+  --dc20ca-friendly: #d8d4cc; --dc20ca-neutral: #d9c46a; --dc20ca-hostile: #b3232b; --dc20ca-active: #36c9d6;
+  --dc20ca-edge: #3a2e1e; --dc20ca-well: rgba(12, 6, 5, 0.82); --dc20ca-glow: #ffd27a; --dc20ca-round: #3b2f1f; --dc20ca-round-dark: #15110b; }
+/* Colour themes (setting "HUD colours"). What a colour means (AP, Health, sides, warnings) stays the same in all of them. */
+body[data-dc20ca-theme="steel"] { --dc20ca-bg: rgba(14, 18, 24, 0.9); --dc20ca-gold: #a9bccd; --dc20ca-gold-dim: #56687a; --dc20ca-text: #e8eef4;
+  --dc20ca-edge: #2a3440; --dc20ca-well: rgba(7, 10, 14, 0.82); --dc20ca-glow: #cfe6fb; --dc20ca-round: #2b3846; --dc20ca-round-dark: #0c1117; }
+body[data-dc20ca-theme="violet"] { --dc20ca-bg: rgba(20, 12, 30, 0.9); --dc20ca-gold: #b98be8; --dc20ca-gold-dim: #67478c; --dc20ca-text: #efe6fa;
+  --dc20ca-edge: #35244a; --dc20ca-well: rgba(11, 6, 18, 0.82); --dc20ca-glow: #ddb8ff; --dc20ca-round: #3a2653; --dc20ca-round-dark: #120a1c; }
+body[data-dc20ca-theme="forest"] { --dc20ca-bg: rgba(11, 20, 14, 0.9); --dc20ca-gold: #8fbf7a; --dc20ca-gold-dim: #4a6e41; --dc20ca-text: #e9f2e2;
+  --dc20ca-edge: #24361f; --dc20ca-well: rgba(5, 11, 7, 0.82); --dc20ca-glow: #c5f0a8; --dc20ca-round: #263c22; --dc20ca-round-dark: #0a130b; }
+body[data-dc20ca-theme="crimson"] { --dc20ca-bg: rgba(26, 9, 10, 0.9); --dc20ca-gold: #dd7f72; --dc20ca-gold-dim: #84403a; --dc20ca-text: #f8e6e2;
+  --dc20ca-edge: #461f1d; --dc20ca-well: rgba(15, 4, 5, 0.82); --dc20ca-glow: #ffb3a6; --dc20ca-round: #4b211e; --dc20ca-round-dark: #180808; }
 
 /* ---------- action bar ---------- */
 /* Sizes are for a 1920×1080 window; --dc20ca-scale (set from the window size and the HUD size setting) zooms them, like DAS. */
@@ -31,10 +41,10 @@ body.dc20ca-bar-on #hotbar { display: none; }
 #dc20ca-bar .grid { display: grid; grid-template-columns: repeat(10, 52px); grid-auto-rows: 52px; gap: 4px; padding: 6px;
   background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-gold-dim); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.6);
   max-height: 124px; overflow-y: auto; scrollbar-width: thin; }
-#dc20ca-bar .cell { position: relative; width: 52px; height: 52px; padding: 0; margin: 0; border: 1px solid #3a2e1e; border-radius: 4px;
-  background: rgba(12, 6, 5, 0.82); cursor: pointer; overflow: hidden; }
+#dc20ca-bar .cell { position: relative; width: 52px; height: 52px; padding: 0; margin: 0; border: 1px solid var(--dc20ca-edge); border-radius: 4px;
+  background: var(--dc20ca-well); cursor: pointer; overflow: hidden; }
 #dc20ca-bar .cell.empty { cursor: default; }
-#dc20ca-bar button.cell:hover { border-color: #ffd27a; box-shadow: 0 0 6px #ffd27a; z-index: 1; }
+#dc20ca-bar button.cell:hover { border-color: var(--dc20ca-glow); box-shadow: 0 0 6px var(--dc20ca-glow); z-index: 1; }
 #dc20ca-bar .cell img { width: 100%; height: 100%; object-fit: cover; border: none; }
 #dc20ca-bar .cell .ap { position: absolute; top: 0; right: 0; min-width: 18px; padding: 0 4px; border-radius: 0 0 0 6px;
   background: var(--dc20ca-ap); color: #1a120c; font-size: 13px; font-weight: bold; line-height: 18px; text-align: center; }
@@ -45,7 +55,7 @@ body.dc20ca-bar-on #hotbar { display: none; }
   font-size: 15px; line-height: 22px; cursor: pointer; opacity: 0.8; font-variant: small-caps; }
 #dc20ca-bar .tabs a.active { opacity: 1; border-color: var(--dc20ca-gold); box-shadow: 0 0 5px var(--dc20ca-gold-dim); }
 #dc20ca-bar .end-turn { flex: 0 0 128px; height: 128px; margin-bottom: 14px; border-radius: 50%; border: 2px solid var(--dc20ca-gold-dim);
-  background: radial-gradient(circle, #2a1e12, #100a06); color: var(--dc20ca-text); font-size: 16px; line-height: 1.15; padding: 8px; font-variant: small-caps; }
+  background: radial-gradient(circle, var(--dc20ca-round), var(--dc20ca-round-dark)); color: var(--dc20ca-text); font-size: 16px; line-height: 1.15; padding: 8px; font-variant: small-caps; }
 #dc20ca-bar .end-turn.mine { border-color: var(--dc20ca-gold); box-shadow: 0 0 12px var(--dc20ca-gold); cursor: pointer; }
 #dc20ca-bar .end-turn:disabled { opacity: 0.6; }
 .dc20ca-no { color: #ff7a7a; } .dc20ca-hint { opacity: 0.6; font-size: 11px; }
@@ -57,7 +67,7 @@ body.dc20ca-bar-on #hotbar { display: none; }
 #dc20ca-strip .round { font-size: 16px; opacity: 0.85; text-shadow: 0 0 3px #000; }
 #dc20ca-strip .cards { display: flex; gap: 6px; align-items: flex-start; }
 #dc20ca-strip .card { position: relative; width: 64px; height: 86px; border-radius: 8px; overflow: hidden; border: 2px solid var(--dc20ca-friendly);
-  background: #1a120c; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.6); transition: transform 0.15s; }
+  background: var(--dc20ca-round-dark); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.6); transition: transform 0.15s; }
 #dc20ca-strip .card img { width: 100%; height: 100%; object-fit: cover; border: none; }
 #dc20ca-strip .card.hostile { border-color: var(--dc20ca-hostile); } #dc20ca-strip .card.neutral { border-color: var(--dc20ca-neutral); }
 #dc20ca-strip .card.active { border-color: var(--dc20ca-active); box-shadow: 0 0 10px var(--dc20ca-active); width: 83px; height: 112px; z-index: 1; }
@@ -75,7 +85,7 @@ body.dc20ca-bar-on #hotbar { display: none; }
 #dc20ca-party { zoom: var(--dc20ca-scale); position: fixed; left: calc(104px / var(--dc20ca-scale)); top: calc(110px / var(--dc20ca-scale)); z-index: 60; display: flex; flex-direction: column; gap: 14px; pointer-events: auto; }
 #dc20ca-party[hidden] { display: none; }
 #dc20ca-party .member { position: relative; display: block; width: 84px; height: 84px; border-radius: 50%; border: 2px solid var(--dc20ca-gold-dim);
-  background: #1a120c; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+  background: var(--dc20ca-round-dark); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
 #dc20ca-party .member img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: none; }
 #dc20ca-party .member.controlled { border-color: var(--dc20ca-gold); box-shadow: 0 0 8px var(--dc20ca-gold); }
 #dc20ca-party .member.active { border-color: var(--dc20ca-active); box-shadow: 0 0 10px var(--dc20ca-active); }
@@ -154,7 +164,7 @@ body.dc20ca-carousel .dc20ca-banner, body.dc20ca-carousel #dc20ca-awaiting { top
 #dc20ca-bar .row { display: flex; gap: 8px; align-items: stretch; }
 #dc20ca-bar .basics { display: grid; grid-template-columns: repeat(4, 52px); grid-auto-rows: 52px; gap: 4px; padding: 6px; align-content: start;
   background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-gold-dim); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.6); }
-#dc20ca-bar .cell.basic { border-radius: 50%; overflow: visible; background: radial-gradient(circle at 50% 40%, #3b2f1f, #15110b); }
+#dc20ca-bar .cell.basic { border-radius: 50%; overflow: visible; background: radial-gradient(circle at 50% 40%, var(--dc20ca-round), var(--dc20ca-round-dark)); }
 #dc20ca-bar .cell.basic img { padding: 9px; border-radius: 50%; }
 #dc20ca-bar .cell.basic .ap { border-radius: 8px; top: -2px; right: -2px; }
 /* Creature Health as DC20's state, for players: a red veil that deepens */
@@ -173,12 +183,17 @@ body.dc20ca-carousel .dc20ca-banner, body.dc20ca-carousel #dc20ca-awaiting { top
 #dc20ca-bar .sets { display: grid; grid-template-rows: 1fr 1fr; gap: 4px; padding: 6px; background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-gold-dim);
   border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.6); }
 #dc20ca-bar .set { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; width: 72px; height: 52px; margin: 0; padding: 2px;
-  border: 1px solid #3a2e1e; border-radius: 4px; background: rgba(12, 6, 5, 0.82); color: var(--dc20ca-text); cursor: pointer; opacity: 0.65; }
+  border: 1px solid var(--dc20ca-edge); border-radius: 4px; background: var(--dc20ca-well); color: var(--dc20ca-text); cursor: pointer; opacity: 0.65; }
 #dc20ca-bar .set img { flex: 0 1 46px; min-width: 0; height: 46px; object-fit: contain; border: none; }
 #dc20ca-bar .set.active { opacity: 1; border-color: var(--dc20ca-gold); box-shadow: 0 0 6px var(--dc20ca-gold-dim); }
-#dc20ca-bar .set:hover, #dc20ca-bar .set:focus-visible { opacity: 1; border-color: #ffd27a; box-shadow: 0 0 6px #ffd27a; }
+#dc20ca-bar .set:hover, #dc20ca-bar .set:focus-visible { opacity: 1; border-color: var(--dc20ca-glow); box-shadow: 0 0 6px var(--dc20ca-glow); }
 #dc20ca-bar .set .n { position: absolute; left: 3px; bottom: 1px; font-size: 13px; font-weight: bold; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .dc20ca-sets table { margin: 0; } .dc20ca-sets th { text-align: left; } .dc20ca-sets thead th, .dc20ca-sets td { text-align: center; width: 70px; }
 .dc20ca-sets thead th:first-child { width: auto; } .dc20ca-sets img { width: 28px; height: 28px; object-fit: contain; border: none; vertical-align: middle; }
 .dc20ca-sets tbody th { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .dc20ca-sets input[type="checkbox"]:not(:checked) { --checkbox-background-color: #cbb48a; opacity: 1; }
+
+/* Settings window */
+.dc20ca-settings .window-content { gap: 8px; overflow: hidden; }
+.dc20ca-settings .tab.scrollable { flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; }
+.dc20ca-settings .tab:not(.active) { display: none; }
