@@ -2,6 +2,7 @@
  * Rules behind the action bar and targeting mode (no Foundry): hit chances, range bands,
  * what an action costs and whether it can be paid, and which bar tab an item belongs in.
  */
+import { spacesBetween } from "./geometry.mjs";
 
 /** Chance of each face (1..20) on the kept d20, with net Advantage (+n) or Disadvantage (-n): roll 1+|n| dice. */
 export function d20Faces(net = 0) {
@@ -44,6 +45,31 @@ export function rangeBand({ distance, rangeType = "melee", melee = 1, normal = n
   if (normal != null && distance <= normal) return "in";
   if (max != null && distance <= max) return "long";
   return "out";
+}
+
+/**
+ * What the positions change about an attack, by the same rules DC20's own roll uses.
+ * Boxes are {x, y, w, h} in Spaces. `foes` are the target's able enemies (the attacker included) as {id, box, prone},
+ * `threats` the attacker's able enemies as {box, threat} (threat: their melee threat range).
+ * @returns {{key:string, mod?:number, dis?:number}[]} one entry per thing that applies
+ */
+export function positionMods({ attacker, target, foes = [], threats = [], rangeType = "melee", cover = null,
+  flanked = false, unwieldy = false, closeQuarters = false, penalties = 0, flankingRules = true, closeQuartersRules = true }) {
+  const out = [];
+  if (flankingRules && (flanked || (rangeType === "melee" && isFlanking(attacker, target, foes)))) out.push({ key: "flanked", mod: 2 });
+  if (cover === "threeQuarter") out.push({ key: "threeQuarterCover", mod: -5 });
+  else if (cover === "half") out.push({ key: "halfCover", mod: -2 });
+  if (closeQuarters && closeQuartersRules && threats.some(f => spacesBetween(f.box, attacker.box) <= Math.max(1, f.threat || 1))) out.push({ key: "closeQuarters", dis: 1 });
+  if (unwieldy && spacesBetween(attacker.box, target.box) <= 1) out.push({ key: "unwieldy", dis: 1 });
+  if (penalties > 0) out.push({ key: "multipleChecks", dis: penalties });
+  return out;
+}
+
+/** Flanked: the attacker and another standing enemy of the target are both next to it, but not next to each other. */
+export function isFlanking(attacker, target, foes) {
+  const near = foes.filter(f => !f.prone && spacesBetween(f.box, target.box) <= 1);
+  return near.some(f => f.id === attacker.id)
+    && near.some(f => f.id !== attacker.id && spacesBetween(f.box, attacker.box) > 1);
 }
 
 const RESOURCE_KEYS = ["ap", "stamina", "mana", "grit", "health"];

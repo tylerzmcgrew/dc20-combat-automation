@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- The hit chance on hover now counts Flanking (+2), Half and 3/4 Cover (-2 / -5), Close Quarters, Unwieldy and the Multiple Check Penalty, by DC20's own rules, and names what applies.
+
 ## 0.1.4 (2026-12-20)
 - Your turn: your token is selected and the view centres on it (GM: NPC turns by default; settings "Jump to my token on my turn" and "GM: jump to the token whose turn it is").
 - Creature Health for players on the turn order strip shown as DC20's state (Hurt, Bloodied, Well-Bloodied, Down) by default; GM setting for exact numbers or nothing.

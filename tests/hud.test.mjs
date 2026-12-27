@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { d20Faces, hitChance, rangeBand, affordability, targetsNeeded, hudTab } from "../scripts/rules/index.mjs";
+import { d20Faces, hitChance, rangeBand, affordability, targetsNeeded, hudTab, positionMods } from "../scripts/rules/index.mjs";
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 const sum = a => a.reduce((s, x) => s + x, 0);
@@ -70,4 +70,32 @@ test("health tier follows DC20's Bloodied and Well-Bloodied thresholds", async (
   assert.equal(healthTier(0, 10), "down");
   assert.equal(healthTier(-2, 10), "down");
   assert.equal(healthTier(5, 0), "unhurt");
+});
+
+const at = (id, x, y, more = {}) => ({ id, box: { x, y, w: 1, h: 1 }, ...more });
+const keys = o => positionMods(o).map(m => m.key);
+
+test("flanking: two able enemies next to the target but not to each other, melee only", () => {
+  const attacker = at("a", 0, 1), target = at("t", 1, 1), across = at("b", 2, 1), beside = at("c", 0, 2);
+  assert.deepEqual(positionMods({ attacker, target, foes: [attacker, across] }), [{ key: "flanked", mod: 2 }]);
+  assert.deepEqual(keys({ attacker, target, foes: [attacker, beside] }), [], "side by side is no flank");
+  assert.deepEqual(keys({ attacker, target, foes: [attacker] }), [], "alone");
+  assert.deepEqual(keys({ attacker, target, foes: [attacker, { ...across, prone: true }] }), [], "a prone ally doesn't count");
+  assert.deepEqual(keys({ attacker, target, foes: [attacker, across], rangeType: "ranged" }), []);
+  assert.deepEqual(keys({ attacker, target, foes: [attacker, across], flankingRules: false }), []);
+  const far = at("a", -1, 1);   // Reach, not adjacent
+  assert.deepEqual(keys({ attacker: far, target, foes: [far, across] }), []);
+});
+
+test("cover, Close Quarters, Unwieldy and the Multiple Check Penalty", () => {
+  const attacker = at("a", 0, 0), target = at("t", 5, 0);
+  assert.deepEqual(positionMods({ attacker, target, cover: "half" }), [{ key: "halfCover", mod: -2 }]);
+  assert.deepEqual(positionMods({ attacker, target, cover: "threeQuarter" }), [{ key: "threeQuarterCover", mod: -5 }]);
+  const shot = { attacker, target, rangeType: "ranged", closeQuarters: true };
+  assert.deepEqual(keys({ ...shot, threats: [at("e", 1, 1)] }), ["closeQuarters"]);
+  assert.deepEqual(keys({ ...shot, threats: [at("e", 2, 0)] }), []);
+  assert.deepEqual(keys({ ...shot, threats: [at("e", 2, 0, { threat: 2 })] }), ["closeQuarters"], "longer threat range");
+  assert.deepEqual(keys({ ...shot, threats: [at("e", 1, 1)], closeQuartersRules: false }), []);
+  assert.deepEqual(keys({ attacker, target: at("t", 1, 0), unwieldy: true }), ["unwieldy"]);
+  assert.deepEqual(positionMods({ attacker, target, penalties: 2 }), [{ key: "multipleChecks", dis: 2 }]);
 });

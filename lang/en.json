@@ -160,6 +160,15 @@
     "PickTargets": "pick {n} target(s) ({picked}/{n})",
     "PickHint": "Click a token. Right-click or Esc cancels.",
     "ToHit": "to hit",
+    "DisADV": "DisADV",
+    "Position": {
+      "flanked": "Flanked",
+      "halfCover": "Half Cover",
+      "threeQuarterCover": "3/4 Cover",
+      "closeQuarters": "Close Quarters",
+      "unwieldy": "Unwieldy",
+      "multipleChecks": "Multiple Check Penalty"
+    },
     "HeavyBrutal": "Heavy {heavy} · Brutal {brutal}",
     "Band": {
       "in": "In range",

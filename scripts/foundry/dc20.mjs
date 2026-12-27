@@ -2,7 +2,7 @@
  * Everything that knows how dc20rpg 0.10.7.1 stores its data lives here, so a system update
  * (0.11) only needs this file changed. The rules layer never sees dc20rpg objects.
  */
-import { damageCategory, NO_AP_CONDITIONS } from "../rules/index.mjs";
+import { damageCategory, NO_AP_CONDITIONS, positionMods } from "../rules/index.mjs";
 
 const DC20 = () => window.DC20 ?? {};
 
@@ -272,6 +272,34 @@ export function rangesOf(item) {
 export function longRangeHurts(item) {
   const ct = checkTypeOf(item);
   return !(ct && item.actor?.system?.globalModifier?.[ct]?.ignore?.longRange);
+}
+
+/** Flanking, cover, Close Quarters, Unwieldy and the Multiple Check Penalty for an attack, read as DC20's roll reads them. */
+export function attackPosition(token, item, target, boxOf) {
+  const s = item.system, menu = s.rollMenu ?? {}, actor = item.actor;
+  const rule = key => { try { return game.settings.get("dc20rpg", key); } catch { return true; } };
+  const out = (tk, list) => list.some(id => tk.actor?.hasAnyStatus?.([id]) ?? tk.actor?.statuses?.has(id));
+  const enemies = of => {
+    const sides = CONFIG.Token.documentClass.getEnemyTokenDispositionsFor?.(of.document.disposition);
+    return canvas.tokens.placeables.filter(tk => tk.actor && tk.id !== of.id && !out(tk, ["incapacitated", "dead"])
+      && (sides ? sides.includes(tk.document.disposition) : hostileTo(of, tk)));
+  };
+  const box = tk => ({ id: tk.id, box: boxOf(tk) });
+  const isAttack = s.actionType === "attack", type = menu.rangeType || rangeTypeOf(item);
+  const given = target.actor?.system?.globalModifier?.provide ?? {};
+  const mcp = (actor?.type === "companion" && actor.companionOwner && actor.system.shareWithCompanionOwner?.mcp ? actor.companionOwner : actor)?.system?.mcp ?? [];
+  return positionMods({
+    attacker: box(token), target: box(target), rangeType: isAttack ? type : "other",
+    foes: enemies(target).map(tk => ({ ...box(tk), prone: out(tk, ["prone"]) })),
+    threats: enemies(token).map(tk => ({ ...box(tk), threat: Number(tk.actor.system?.globalModifier?.melee?.threat) || 1 })),
+    cover: !isAttack ? null : menu.tqCover || given.tqCover ? "threeQuarter" : menu.halfCover || given.halfCover ? "half" : null,
+    flanked: isAttack && !!menu.flanks,
+    unwieldy: isAttack && !!s.properties?.unwieldy?.active,
+    closeQuarters: isAttack && !actor?.system?.globalModifier?.[s.attack?.checkType]?.ignore?.closeQuarters
+      && (menu.rangeType && menu.rangeType !== s.attack?.rangeType ? menu.rangeType === "ranged" : !!s.attack?.closeQuarters),
+    penalties: menu.ignoreMCP ? 0 : mcp.filter(k => k === item.checkKey).length,
+    flankingRules: rule("enableFlankingCheck"), closeQuartersRules: rule("enableCloseQuarters")
+  });
 }
 
 /** Everything the bar and targeting need to know about an item, as plain data. */

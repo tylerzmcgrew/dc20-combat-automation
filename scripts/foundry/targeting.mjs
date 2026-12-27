@@ -39,7 +39,9 @@ export function preview(token, item, target, data = dc20.barItemOf(item)) {
   if (data.defense && target.actor) {
     const defense = dc20.defenseValue(target.actor, data.defense);
     out.defense = defense;
-    out.odds = hitChance({ bonus: data.bonus, defense, dis: band === "long" && dc20.longRangeHurts(item) ? 1 : 0, autoFail: band === "out" });
+    out.mods = dc20.attackPosition(token, item, target, box);
+    const sum = key => out.mods.reduce((n, m) => n + (m[key] ?? 0), 0);
+    out.odds = hitChance({ bonus: data.bonus + sum("mod"), defense, dis: sum("dis") + (band === "long" && dc20.longRangeHurts(item) ? 1 : 0), autoFail: band === "out" });
   }
   return out;
 }
@@ -104,6 +106,9 @@ function onMove(ev) {
   mode.badge.hidden = false;
 }
 
+/** "Flanked +2", "Close Quarters DisADV" */
+const modText = m => `${t(`Position.${m.key}`)} ${m.mod ? (m.mod > 0 ? `+${m.mod}` : `−${-m.mod}`) : `${t("DisADV")}${m.dis > 1 ? ` ×${m.dis}` : ""}`}`;
+
 function badgeHTML(p, target, data = mode?.data) {
   const pct = x => `${Math.round(x * 100)}%`;
   const rows = [`${foundry.utils.escapeHTML(target.name)}`];
@@ -111,6 +116,7 @@ function badgeHTML(p, target, data = mode?.data) {
   if (p.odds && (show === "all" || (show === "gm" && game.user.isGM))) {
     rows.push(`<span class="big">${pct(p.odds.hit)}</span> ${t("ToHit")}`
       + (game.user.isGM ? ` <span class="dim">(${data.defense === "area" ? "AD" : "PD"} ${p.defense})</span>` : ""));
+    if (p.mods?.length && p.band !== "out") rows.push(`<span class="dim">${p.mods.map(modText).join(" · ")}</span>`);
     if (p.odds.hit > 0) rows.push(`<span class="dim">${t("HeavyBrutal", { heavy: pct(p.odds.heavy), brutal: pct(p.odds.brutal) })}</span>`);
   }
   rows.push(`${t(`Band.${p.band}`)} <span class="dim">· ${t("Spaces", { n: p.distance })}</span>`);
