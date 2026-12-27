@@ -97,10 +97,16 @@ body.dc20ca-bar-on #hotbar { display: none; }
 
 /* ---------- targeting ---------- */
 body.dc20ca-targeting #board, body.dc20ca-attack-cursor #board { cursor: crosshair; }
-.dc20ca-banner { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; gap: 6px; align-items: center;
-  padding: 6px 14px; background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-gold); border-radius: 8px; color: var(--dc20ca-text); pointer-events: none; }
+.dc20ca-banner { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; align-items: center;
+  width: max-content; max-width: min(760px, 70vw); padding: 6px 14px; background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-gold); border-radius: 8px; color: var(--dc20ca-text); pointer-events: none; }
 body.dc20ca-carousel .dc20ca-banner, body.dc20ca-carousel #dc20ca-awaiting { top: 150px; }
 .dc20ca-banner img { width: 24px; height: 24px; border: none; }
+.dc20ca-banner .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; flex-basis: 100%; }
+.dc20ca-banner .chip { width: auto; height: 24px; min-height: 0; margin: 0; padding: 0 10px; border-radius: 12px; font-size: 12px; line-height: 22px; pointer-events: auto; cursor: pointer;
+  border: 1px solid var(--dc20ca-gold-dim); background: var(--dc20ca-well); color: var(--dc20ca-text); }
+.dc20ca-banner .chip:hover, .dc20ca-banner .chip:focus-visible { border-color: var(--dc20ca-glow); box-shadow: 0 0 5px var(--dc20ca-glow); }
+.dc20ca-banner .chip.on { background: var(--dc20ca-gold); border-color: var(--dc20ca-glow); color: #14100a; font-weight: bold; }
+.dc20ca-banner .chip:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; } .dc20ca-banner .chip .cost { opacity: 0.75; }
 .dc20ca-banner .hint { opacity: 0.7; font-size: 12px; }
 .dc20ca-badge { position: fixed; z-index: 1000; padding: 4px 8px; background: var(--dc20ca-bg); border: 1px solid var(--dc20ca-ok); border-radius: 6px;
   color: var(--dc20ca-text); font-size: 12px; line-height: 1.35; pointer-events: none; }

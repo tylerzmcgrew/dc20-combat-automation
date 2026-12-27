@@ -7,6 +7,8 @@
 - Custom tab: Shift + right-click any action on the bar to put it on the character's own Custom tab, first in the row; the same again takes it off. Keys 1-0 work there too.
 - HUD colours: Gold, Steel, Violet, Forest or Crimson (setting "HUD colours", per computer).
 - Settings window with tabs (Automation, Reactions, Action bar, Targeting, Turns): one "Open settings" button in Foundry's settings replaces the long list. Players see only what is theirs to change.
+- The hit chance next to the cursor stays on the screen near its edges.
+- Maneuvers on attacks: while you pick a target, the banner lists the maneuvers and enhancements the attack can use, with their cost. Click to add, right-click to take off; the hit chance and range follow, DC20 charges for them as usual, and Esc switches them off again. Setting "Maneuvers while targeting" (per computer).
 
 ## 0.1.4 (2026-12-20)
 - Your turn: your token is selected and the view centres on it (GM: NPC turns by default; settings "Jump to my token on my turn" and "GM: jump to the token whose turn it is").

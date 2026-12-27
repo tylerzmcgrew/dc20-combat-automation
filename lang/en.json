@@ -70,6 +70,10 @@
         "name": "Click to target",
         "hint": "An attack or spell used with no target picked waits for you to click its targets on the map. Esc or right-click cancels (this computer only)."
       },
+      "targetingManeuvers": {
+        "name": "Maneuvers while targeting",
+        "hint": "List the attack's maneuvers and enhancements under the targeting banner, to add them with a click before you pick a target."
+      },
       "releaseTargets": {
         "name": "Release targets automatically",
         "hint": "Clear your targets after your roll card is posted, and when the turn changes (this computer only)."
@@ -310,6 +314,7 @@
         "targeting": "Targeting",
         "turns": "Turns"
       }
-    }
+    },
+    "ChipHint": "Click: add · Right-click: take off"
   }
 }

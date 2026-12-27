@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { d20Faces, hitChance, rangeBand, affordability, targetsNeeded, hudTab, positionMods, effectMods, plainModifier, toggleFavorite, favoritesOf, SETTINGS_TABS } from "../scripts/rules/index.mjs";
+import { d20Faces, hitChance, rangeBand, affordability, targetsNeeded, hudTab, positionMods, effectMods, plainModifier, toggleFavorite, favoritesOf, SETTINGS_TABS, enhancementChips } from "../scripts/rules/index.mjs";
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 const sum = a => a.reduce((s, x) => s + x, 0);
@@ -163,4 +163,19 @@ test("settings window: every setting is on exactly one tab", async () => {
   const registered = [...src.matchAll(/^\s+(?:world|client)\("(\w+)"/gm)].map(m => m[1]).sort();
   const onTabs = Object.values(SETTINGS_TABS).flatMap(tab => tab.keys).sort();
   assert.deepEqual(onTabs, registered);
+});
+
+test("maneuver chips: what can still be paid for on top of the attack and what is already on", () => {
+  const list = [{ key: "power", number: 1, repeatable: true, costs: { stamina: 1 } }, { key: "extend", number: 0, repeatable: false, costs: { ap: 1 } },
+    { key: "free", number: 0, repeatable: false, costs: {} }, { key: "once", number: 1, repeatable: false, costs: {} }];
+  const add = (res, opt) => enhancementChips(list, { ap: 1 }, res, opt).map(c => c.canAdd);
+  assert.deepEqual(add({ ap: 2, stamina: 2 }), [true, true, true, false]);
+  assert.deepEqual(add({ ap: 1, stamina: 1 }), [false, false, true, false]);
+  assert.deepEqual(add({ ap: 4, stamina: 2 }, { noAP: true }), [true, false, true, false]);
+  assert.deepEqual(enhancementChips(list, {}, {}).map(c => c.on), [true, false, false, true]);
+  // A cost paid once ("1!" in DC20), and one that pays AP with MP.
+  const once = n => ({ key: "m", number: n, repeatable: true, costs: { ap: 1, mana: 1 }, once: ["ap"] });
+  assert.equal(enhancementChips([once(1)], { ap: 1 }, { ap: 2, mana: 2 })[0].canAdd, true);
+  assert.equal(enhancementChips([once(0)], { ap: 1 }, { ap: 1, mana: 2 })[0].canAdd, false);
+  assert.equal(enhancementChips([once(0), { key: "s", number: 1, repeatable: true, costs: { ap: -2, mana: 1 } }], { ap: 1 }, { ap: 1, mana: 2 })[0].canAdd, true);
 });

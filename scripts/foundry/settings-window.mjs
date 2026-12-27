@@ -30,7 +30,7 @@ export function settingsWindow() {
     #tabs() {
       const world = game.user.can("SETTINGS_MODIFY");
       return Object.entries(SETTINGS_TABS).map(([id, { icon, keys }]) => ({ id, icon,
-        settings: keys.map(k => game.settings.settings.get(`${MODULE_ID}.${k}`)).filter(s => s && (world || s.scope !== "world")) }))
+        settings: keys.map(k => game.settings.settings.get(`${MODULE_ID}.${k}`)).filter(s => s && (world || s.scope !== "world") && (game.user.isGM || s.key !== "gmTurnFocus")) }))
         .filter(tab => tab.settings.length);
     }
 

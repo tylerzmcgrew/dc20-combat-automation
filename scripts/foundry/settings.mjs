@@ -42,6 +42,7 @@ export function registerSettings() {
   client("turnFocus", true);
   world("gmTurnFocus", String, "npc", { scope: "client", choices: { never: "DC20CA.Choice.never", npc: "DC20CA.Choice.npc", everyTurn: "DC20CA.Choice.everyTurn" } });
   client("targetingMode", true);
+  client("targetingManeuvers", true);
   client("clickToAttack", true);
   client("mouseQuickRoll", false);
   client("initiativeStrip", true, { onChange: () => game.modules.get(MODULE_ID).api?.refreshStrip?.() });

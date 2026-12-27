@@ -193,3 +193,19 @@ export function favoritesOf(list, actions) {
   const byId = new Map(actions.map(a => [a.id, a]));
   return [...new Set(Array.isArray(list) ? list : [])].map(id => byId.get(id)).filter(Boolean);
 }
+
+/**
+ * Maneuvers and enhancements offered while targeting: how much of each is on, and whether one more can be paid for
+ * on top of the action's own cost and everything already switched on.
+ * list = [{key, number, repeatable, costs, once}], once = the resources it costs only once however many are on
+ */
+export function enhancementChips(list, baseCosts = {}, resources = {}, { noAP = false } = {}) {
+  const times = (e, k) => e.once?.includes(k) ? Math.min(1, Number(e.number) || 0) : Number(e.number) || 0;
+  const total = Object.fromEntries(RESOURCE_KEYS.map(k => [k, (Number(baseCosts[k]) || 0)
+    + list.reduce((n, e) => n + (Number(e.costs?.[k]) || 0) * times(e, k), 0)]));
+  return list.map(e => {
+    const extra = RESOURCE_KEYS.filter(k => Number(e.costs?.[k]) > 0 && !(e.number && e.once?.includes(k)));
+    const paid = extra.every(k => (k === "ap" && noAP ? 0 : Number(resources[k]) || 0) >= total[k] + Number(e.costs[k]));
+    return { ...e, on: e.number > 0, canAdd: paid && (e.repeatable ? e.number < 9 : !e.number) };
+  });
+}

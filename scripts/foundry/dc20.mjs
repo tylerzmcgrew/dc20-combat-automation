@@ -357,6 +357,30 @@ export const defenseValue = (actor, key) => Number(actor?.system?.defences?.[key
 /** Can't spend AP (Incapacitated and the like). */
 export const cannotSpendAP = actor => [...(actor?.statuses ?? [])].some(s => NO_AP_CONDITIONS.includes(s));
 
+/** The maneuvers and other enhancements DC20's roll window offers for this item (its own, its weapon's and copied ones). */
+export function enhancementsOf(item) {
+  return [...(item?.enhancements?.all?.values?.() ?? [])].filter(e => !e.hide).map(e => ({
+    key: e.key, name: e.name, number: Number(e.number) || 0, repeatable: !!e.repeatable, source: e.sourceName ?? "", description: e.description ?? "",
+    costs: Object.fromEntries(RES_KEYS.map(k => [k, parseInt(e.resources?.[k], 10) || 0])),   // negative = pays part of another cost
+    once: RES_KEYS.filter(k => String(e.resources?.[k] ?? "").includes("!")),   // DC20 writes "1!" for a cost paid once
+    up: () => e.toggleUp(), down: () => e.toggleDown(), reset: () => e.clear()
+  }));
+}
+
+/** barItemOf with what the enhancements switched on change about aiming: longer range, or PD instead of AD and back. */
+export function aimedItemOf(item) {
+  const data = barItemOf(item);
+  for (const e of item.enhancements?.active?.values?.() ?? []) {
+    const m = e.modifications ?? {}, n = Number(e.number) || 0;
+    if (m.addsRange) for (const k of ["melee", "normal", "max"]) {
+      const more = (Number(m.bonusRange?.[k]) || 0) * n;
+      if (more && data.ranges[k] != null) data.ranges = { ...data.ranges, [k]: data.ranges[k] + more };
+    }
+    if (m.overrideTargetDefence && data.defense) data.defense = m.targetDefenceType === "area" ? "area" : "precision";
+  }
+  return data;
+}
+
 /** Roll an item through DC20's own dialog (shift = quick roll). */
 export const rollItem = (item, quickRoll = false) => item.roll({ quickRoll });
 
