@@ -19,9 +19,14 @@ export function d20Faces(net = 0) {
  * Odds of an Attack Check against a Defense. A natural 1 misses, a natural 20 hits (Critical).
  * @returns {{hit:number, heavy:number, brutal:number, crit:number}} probabilities 0..1 (heavy includes brutal)
  */
-export function hitChance({ bonus = 0, defense = 10, adv = 0, dis = 0, autoFail = false }) {
+export function hitChance({ bonus = 0, defense = 10, adv = 0, dis = 0, autoFail = false, autoCrit = false }) {
   const out = { hit: 0, heavy: 0, brutal: 0, crit: 0 };
-  if (autoFail) return out;
+  // Both at once cancel out, as in DC20's roll.
+  if (autoFail && !autoCrit) return out;
+  if (autoCrit && !autoFail) {
+    const over = 20 + bonus - defense;
+    return { hit: 1, crit: 1, heavy: over >= 5 ? 1 : 0, brutal: over >= 10 ? 1 : 0 };
+  }
   d20Faces(adv - dis).forEach((p, i) => {
     const face = i + 1;
     if (face === 1) return;
@@ -63,6 +68,44 @@ export function positionMods({ attacker, target, foes = [], threats = [], rangeT
   if (unwieldy && spacesBetween(attacker.box, target.box) <= 1) out.push({ key: "unwieldy", dis: 1 });
   if (penalties > 0) out.push({ key: "multipleChecks", dis: penalties });
   return out;
+}
+
+/**
+ * What conditions and other effects change about an attack: DC20's own roll-modifier entries, already parsed
+ * ({label, type:"adv"|"dis", value, modifier, autoFail, autoCrit, attackType, rangeType, applyOnlyForId, confirmation, runMacro}).
+ * `own` sit on the attacker, `against` on the target. An entry DC20 asks about when rolling (or that needs a macro,
+ * or a modifier that isn't a plain number) comes back with `ask: true`: named, but not to be counted.
+ */
+export function effectMods({ own = [], against = [], attackType = null, rangeType = null, attackerId = null, distance = null }) {
+  const out = [];
+  for (const e of [...own, ...against]) {
+    if (!e || (e.applyOnlyForId && e.applyOnlyForId !== attackerId)) continue;
+    if ((e.attackType && e.attackType !== attackType) || (e.rangeType && e.rangeType !== rangeType)) continue;
+    const m = { label: String(e.label ?? "") };
+    const value = Number(e.value) || 0;
+    if (value && (e.type === "adv" || e.type === "dis")) m[e.type] = value;
+    if (e.modifier) {
+      const n = plainModifier(e.modifier);
+      if (n === null) Object.assign(m, { formula: String(e.modifier).trim(), ask: true });
+      else if (n) m.mod = n;
+    }
+    if (e.autoFail) m.autoFail = true;
+    if (e.autoCrit) m.autoCrit = true;
+    if (!m.adv && !m.dis && !m.mod && !m.formula && !m.autoFail && !m.autoCrit) continue;
+    // "Are you within 1 Space of the target?" (Paralyzed, Unconscious) needs no asking: the distance is known.
+    const near = !e.runMacro && distance != null && /within 1 space/i.test(e.customMessage ?? "");
+    if (near && distance > 1) continue;
+    if (!near && (e.confirmation || e.runMacro)) m.ask = true;
+    out.push(m);
+  }
+  return out;
+}
+
+/** "+ 2", "- 1 + 3" as a number; null when it holds dice or anything else. */
+export function plainModifier(text) {
+  const s = String(text).replace(/\s+/g, "");
+  if (!/^[+-]?\d+([+-]\d+)*$/.test(s)) return null;
+  return s.match(/[+-]?\d+/g).reduce((n, v) => n + Number(v), 0);
 }
 
 /** Flanked: the attacker and another standing enemy of the target are both next to it, but not next to each other. */

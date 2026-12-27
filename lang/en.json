@@ -165,12 +165,16 @@
     "PickHint": "Click a token. Right-click or Esc cancels.",
     "ToHit": "to hit",
     "DisADV": "DisADV",
+    "ADV": "ADV",
+    "AutoMiss": "automatic miss",
+    "AutoCrit": "automatic Critical Hit",
     "Position": {
       "flanked": "Flanked",
       "halfCover": "Half Cover",
       "threeQuarterCover": "3/4 Cover",
       "closeQuarters": "Close Quarters",
       "unwieldy": "Unwieldy",
+      "versatile": "Two-handed",
       "multipleChecks": "Multiple Check Penalty"
     },
     "HeavyBrutal": "Heavy {heavy} · Brutal {brutal}",
@@ -179,6 +183,7 @@
       "long": "Long range: Disadvantage",
       "out": "Out of range: automatic miss"
     },
+    "Space": "1 Space",
     "Spaces": "{n} Spaces",
     "Charges": "Charges",
     "NoCharges": "No charges left",

@@ -3,6 +3,7 @@
 ## Unreleased
 - Weapon sets: two sets of Weapons, Shields and Spell Focuses beside the action bar for characters. Click the other set or press X to swap, right-click to choose what is in each. Setting "Weapon sets on the bar" (per computer).
 - The hit chance on hover now counts Flanking (+2), Half and 3/4 Cover (-2 / -5), Close Quarters, Unwieldy and the Multiple Check Penalty, by DC20's own rules, and names what applies.
+- It also counts conditions and effects on the attacker and the target that give ADV, DisADV, a bonus or an automatic result, two-handed Versatile, and enhancements already switched on. What DC20 asks about when rolling (e.g. Unseen) is listed with a question mark, not counted.
 
 ## 0.1.4 (2026-12-20)
 - Your turn: your token is selected and the view centres on it (GM: NPC turns by default; settings "Jump to my token on my turn" and "GM: jump to the token whose turn it is").

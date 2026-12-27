@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { d20Faces, hitChance, rangeBand, affordability, targetsNeeded, hudTab, positionMods } from "../scripts/rules/index.mjs";
+import { d20Faces, hitChance, rangeBand, affordability, targetsNeeded, hudTab, positionMods, effectMods, plainModifier } from "../scripts/rules/index.mjs";
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 const sum = a => a.reduce((s, x) => s + x, 0);
@@ -109,4 +109,35 @@ test("weapon sets: swapping remembers what is held, keeps shared items, forgets 
   // Edited in the picker: the set in hand becomes what was ticked.
   assert.deepEqual(swapPlan({ sets: [["axe"], ["bow"]], to: 0, held: ["sword"], owned: ["sword", "axe", "bow"] }),
     { off: ["sword"], on: ["axe"], sets: [["axe"], ["bow"]] });
+});
+
+test("effects: ADV, DisADV and bonuses from both sides, only when they fit the attack", () => {
+  const own = [{ label: "Exposed", type: "adv", value: 1 }, { label: "Vicious", modifier: "+ 2", attackType: "spell" }, { label: "Bless", modifier: "+ 1" }];
+  const against = [{ label: "Prone", type: "dis", value: 1, rangeType: "ranged" }, { label: "Marked", type: "adv", value: 2, applyOnlyForId: "me" }];
+  const melee = { own, against, attackType: "martial", rangeType: "melee" };
+  assert.deepEqual(effectMods({ ...melee, attackerId: "me" }), [{ label: "Exposed", adv: 1 }, { label: "Bless", mod: 1 }, { label: "Marked", adv: 2 }]);
+  assert.deepEqual(effectMods({ ...melee, attackerId: "other" }).map(m => m.label), ["Exposed", "Bless"]);
+  assert.deepEqual(effectMods({ own, against, attackType: "spell", rangeType: "ranged" }).map(m => m.label), ["Exposed", "Vicious", "Bless", "Prone"]);
+});
+
+test("effects: what DC20 asks about is named but not counted, except distance, which is known", () => {
+  const unseen = { label: "Unseen", type: "dis", value: 1, confirmation: true, customMessage: "Is '#TARGET#' unseen to you?" };
+  assert.deepEqual(effectMods({ against: [unseen] }), [{ label: "Unseen", dis: 1, ask: true }]);
+  assert.deepEqual(effectMods({ against: [{ label: "Die", modifier: "+ 1d4" }] }), [{ label: "Die", formula: "+ 1d4", ask: true }]);
+  assert.deepEqual(effectMods({ against: [{ label: "Macro", type: "dis", value: 1, runMacro: true }] })[0].ask, true);
+  const paralyzed = { label: "Paralyzed", autoCrit: true, confirmation: true, customMessage: "Are you within 1 Space of '#TARGET#'" };
+  assert.deepEqual(effectMods({ against: [paralyzed], distance: 1 }), [{ label: "Paralyzed", autoCrit: true }]);
+  assert.deepEqual(effectMods({ against: [paralyzed], distance: 2 }), []);
+  assert.equal(effectMods({ against: [paralyzed] })[0].ask, true, "distance unknown");
+  assert.deepEqual(effectMods({ own: [{ label: "Nothing" }, null] }), []);
+});
+
+test("plain modifiers and automatic results", () => {
+  assert.equal(plainModifier("+ 2"), 2);
+  assert.equal(plainModifier("- 1 + 3"), 2);
+  assert.equal(plainModifier("5"), 5);
+  assert.equal(plainModifier("+ 1d4"), null);
+  assert.deepEqual(hitChance({ bonus: 0, defense: 12, autoCrit: true }), { hit: 1, crit: 1, heavy: 1, brutal: 0 });
+  assert.equal(hitChance({ bonus: 0, defense: 12, autoFail: true }).hit, 0);
+  near(hitChance({ bonus: 0, defense: 11, autoFail: true, autoCrit: true }).hit, 0.5);
 });

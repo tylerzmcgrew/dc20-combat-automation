@@ -2,7 +2,7 @@
  * Everything that knows how dc20rpg 0.10.7.1 stores its data lives here, so a system update
  * (0.11) only needs this file changed. The rules layer never sees dc20rpg objects.
  */
-import { damageCategory, NO_AP_CONDITIONS, positionMods } from "../rules/index.mjs";
+import { damageCategory, NO_AP_CONDITIONS, positionMods, effectMods } from "../rules/index.mjs";
 
 const DC20 = () => window.DC20 ?? {};
 
@@ -300,6 +300,33 @@ export function attackPosition(token, item, target, boxOf) {
     penalties: menu.ignoreMCP ? 0 : mcp.filter(k => k === item.checkKey).length,
     flankingRules: rule("enableFlankingCheck"), closeQuartersRules: rule("enableCloseQuarters")
   });
+}
+
+/**
+ * Conditions and other effects on the attacker and the target that change this attack, read from the same entries
+ * DC20's roll reads, plus what is already set in the item's roll menu (two-handed Versatile, enhancements, AP for ADV).
+ */
+export function attackEffects(item, target, distance) {
+  const s = item.system, menu = s.rollMenu ?? {}, actor = item.actor;
+  if (s.actionType !== "attack" || !actor) return [];
+  const read = (a, side) => (a?.system?.dynamicRollModifier?.[side]?.attack ?? []).flatMap(json => {
+    try {
+      const e = JSON.parse(`{${json}}`);
+      if (typeof e.modifier === "string" && e.modifier.includes("@")) e.modifier = Roll.replaceFormulaData(e.modifier, a.getRollData(), { missing: "0" });
+      return [e];
+    } catch { return []; }   // DC20 reports a broken entry itself when rolling
+  });
+  const own = read(actor, "onYou");
+  if (menu.versatile) own.push({ label: game.i18n.localize("DC20CA.Position.versatile"), modifier: "+2" });
+  for (const enh of item.enhancements?.active?.values?.() ?? []) {
+    const m = enh.modifications ?? {}, n = Number(enh.number) || 0;
+    if (!enh.active || !n) continue;
+    if (m.rollLevelChange && m.rollLevel?.value) own.push({ label: enh.name, type: m.rollLevel.type, value: n * m.rollLevel.value });
+    if (m.modifiesCoreFormula && m.coreFormulaModification) own.push({ label: enh.name, modifier: m.coreFormulaModification.repeat(n) });
+  }
+  if (menu.apCost > 0) own.push({ label: "AP", type: "adv", value: menu.apCost });
+  if (menu.gritCost > 0) own.push({ label: "Grit", type: "adv", value: menu.gritCost });
+  return effectMods({ own, against: read(target.actor, "againstYou"), attackType: s.attack?.checkType, rangeType: menu.rangeType || s.attack?.rangeType, attackerId: actor.id, distance });
 }
 
 /** Everything the bar and targeting need to know about an item, as plain data. */
